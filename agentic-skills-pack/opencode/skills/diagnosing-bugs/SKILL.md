@@ -18,9 +18,12 @@ that goes red on the user's exact symptom and can later go green after the fix.
 4. Write three to five ranked hypotheses before testing any one of them.
 5. Test hypotheses with the smallest discriminating experiment. Instrument only
    the relevant seam and remove temporary instrumentation after the diagnosis.
-6. Fix the smallest root cause, then run the original red loop and a focused
+6. For asynchronous or flaky behavior, wait on a bounded condition or observable
+   state with a timeout and diagnostic output; do not use arbitrary fixed sleeps
+   as proof of readiness.
+7. Fix the smallest root cause, then run the original red loop and a focused
    regression suite.
-7. Record residual risk, unvalidated environments, and what would make the bug
+8. Record residual risk, unvalidated environments, and what would make the bug
    recur.
 
 If no red-capable loop can be built, stop and say what was attempted. Ask for a

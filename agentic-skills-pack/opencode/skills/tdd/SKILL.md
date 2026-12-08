@@ -23,12 +23,16 @@ implementation that passes it, then a separately reviewable refactor.
 ## The loop
 
 1. Write one behavior-focused test that fails for the reported reason.
-2. Run it and preserve the failure signal; a test that merely fails to load is
-   not a useful red state.
+2. Run it and preserve the failure signal. Confirm it fails because the
+   behavior is missing or wrong; a test that merely fails to load is not a
+   useful red state.
 3. Implement only enough to make that test pass.
 4. Run the focused test and the nearest relevant suite.
 5. Refactor only after green, keeping the public behavior unchanged.
 6. Add the next slice only when the previous slice is green.
+
+Never replace a missing red signal with confidence from manual testing. If the
+test passes before the change, revise the test or choose a better public seam.
 
 Prefer real objects and integration boundaries over mocks. Do not test private
 methods, internal call counts, snapshots that merely restate constants, or

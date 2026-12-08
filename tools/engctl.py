@@ -22,6 +22,12 @@ IGNORED_DIRS = {
     ".ruff_cache", ".mypy_cache", ".kilo", "target", "__pycache__",
 }
 SAFE_NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
+REQUIRED_CORE_DOCS = (
+    "AGENT_CONTRACT.md",
+    "GLOBAL_GUARDRAILS.md",
+    "MANDATORY_SKILL_ROUTING.md",
+    "COMPLETION_EVIDENCE.md",
+)
 OPENCODE_ACTIONS = {
     "opencode-v1": {"shell": "bash", "subagent": "task"},
     "opencode-v2": {"shell": "shell", "subagent": "subagent"},
@@ -274,10 +280,21 @@ def verify_profile(root: Path) -> list[str]:
     return [f"engineering.json missing key: {key}" for key in sorted(required - set(data))]
 
 
+def verify_core_contracts(root: Path) -> list[str]:
+    core_root = root / "agentic-skills-pack" / "core"
+    return [
+        f"missing core contract: agentic-skills-pack/core/{name}"
+        for name in REQUIRED_CORE_DOCS
+        if not (core_root / name).is_file()
+    ]
+
+
 def verify_workflow_overlay(root: Path) -> list[str]:
     overlay = root / "docs" / "agents" / "workflow.json"
     if not overlay.exists():
         return []
+    if overlay.is_symlink():
+        return ["workflow overlay must not be a symlink"]
     try:
         data = json.loads(overlay.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -334,8 +351,40 @@ def verify_workflow_overlay(root: Path) -> list[str]:
     return findings
 
 
+def verify_execution_ledger(path: Path) -> list[str]:
+    try:
+        content = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return [f"missing execution ledger: {path}"]
+    except (OSError, UnicodeError) as exc:
+        return [f"cannot read execution ledger: {exc}"]
+
+    required = (
+        "Task:",
+        "Workspace:",
+        "## Current frontier",
+        "## Slice log",
+        "## Decisions and open questions",
+        "## Handoff",
+    )
+    findings = [
+        f"execution ledger missing section: {marker}"
+        for marker in required
+        if marker not in content
+    ]
+    secret_markers = (
+        r"-----BEGIN (?:RSA|OPENSSH|EC|DSA|PGP) PRIVATE KEY-----",
+        r"\bAKIA[0-9A-Z]{16}\b",
+        r"\b(?:sk|rk)-[A-Za-z0-9_-]{20,}\b",
+    )
+    if any(re.search(pattern, content) for pattern in secret_markers):
+        findings.append("execution ledger contains a secret-like token; redact it")
+    return findings
+
+
 def verify(root: Path) -> list[str]:
     findings: list[str] = []
+    findings.extend(verify_core_contracts(root))
     findings.extend(verify_profile(root))
     findings.extend(verify_workflow_overlay(root))
     findings.extend(verify_skill_manifests(root))
@@ -599,13 +648,13 @@ def doctor(root: Path) -> tuple[list[str], list[str]]:
 def print_result(command: str, root: Path, payload: object, as_json: bool) -> int:
     if as_json:
         print(json.dumps(payload, indent=2, sort_keys=True))
-        if command in {"verify", "host-verify"}:
+        if command in {"verify", "host-verify", "ledger-verify"}:
             return 1 if payload else 0
         return 0
     if command in {"inventory", "profile", "init"}:
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 0
-    if command in {"verify", "host-verify"}:
+    if command in {"verify", "host-verify", "ledger-verify"}:
         findings = payload
         if findings:
             for finding in findings:
@@ -628,7 +677,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command",
-        choices=["inventory", "doctor", "verify", "host-verify", "profile", "init"],
+        choices=["inventory", "doctor", "verify", "host-verify", "ledger-verify", "profile", "init"],
     )
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--json", action="store_true", dest="as_json")
@@ -668,6 +717,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.permission_vocabulary,
                 args.shell_policy,
             )
+        elif args.command == "ledger-verify":
+            payload = verify_execution_ledger(root)
         elif args.command == "profile":
             payload = profile_proposal(root, args.maturity, args.security_sensitive)
         else:

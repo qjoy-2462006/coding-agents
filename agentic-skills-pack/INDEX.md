@@ -8,6 +8,7 @@
   and change-management rules
 - core/PROJECT_PROFILE_CONTRACT.md — per-project machine-readable profile
 - core/AGENT_CONTRACT.md — permission and evidence contract for subagents
+- core/COMPLETION_EVIDENCE.md — fresh evidence gate before completion claims
 
 ## Skills
 
@@ -70,4 +71,5 @@ project repository or a separate domain pack.
 - `../../tools/engctl.py` — dependency-free inventory, doctor, and contract
   verification commands
 - `../../schemas/` — project, skill, and agent manifest schemas
+- `../../templates/execution-ledger.md` — continuity ledger for multi-task work
 - `../../templates/domain-pack/` — domain-specific rules template

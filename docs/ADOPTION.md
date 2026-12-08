@@ -90,3 +90,18 @@ Every agent report should identify scope, files reviewed, commands run, results,
 unrun checks, assumptions, and residual risk. Store large audit artifacts
 outside the target repository unless the project explicitly ignores the full
 artifact directory.
+
+## 8. Use the convergence workflow without a second plugin
+
+The pack merges useful cross-harness workflow patterns into its existing
+skills. For non-trivial work, expect intent and approach alignment, small
+vertical slices, red-green-refactor where behavior changes, a progress ledger
+in the configured scratch directory, two-pass review, and fresh completion
+evidence. Small, fully specified changes may use a lighter path.
+
+Read the installed pack's canonical `COMPLETION_EVIDENCE.md` before claiming
+that work is fixed, safe, or complete. The host adapter must expose that core
+contract at the same version as the routing and guardrail instructions.
+
+Use `templates/execution-ledger.md` as the starting shape for multi-task work;
+place the filled ledger under the project's configured scratch directory.

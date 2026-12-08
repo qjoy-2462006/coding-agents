@@ -46,3 +46,23 @@ host assumptions.
   `handoff`, `resolving-merge-conflicts`, and `writing-for-agents`.
 - Added the optional workflow overlay schema and template.
 - Kept external tracker writes behind draft and confirmation boundaries.
+
+## Phase 3: cross-harness workflow convergence
+
+This phase adapts useful Superpowers patterns without installing or copying a
+second plugin:
+
+| Source pattern | Existing owner in this pack | Merged behavior |
+| --- | --- | --- |
+| Brainstorming before build | `project-planner` | Known/assumed facts, approach choice, design approval, small-task escape hatch |
+| Strict TDD red-green-refactor | `tdd`, `test` | Red signal must fail for the intended reason; green evidence remains scoped |
+| Systematic debugging | `diagnosing-bugs` | Ranked hypotheses, bounded condition waits, minimized reproducer |
+| Per-task ledger | `to-tickets`, `implement`, core guardrails | Scratch-ledger continuity across compaction and handoff |
+| Two-stage review | `code-review`, `implement` | Specification compliance pass followed by quality/security pass |
+| Verification before completion | core contract, routing, implementation | Fresh evidence required for every completion claim |
+| Isolated workspaces | `git-workflow` | Worktree/branch discipline for multi-agent or risky work |
+
+The pack remains the system of record for permissions, host adapters, domain
+overlays, project profiles, and release gates. The merged patterns do not add
+automatic brainstorming to every trivial request, and they do not override
+host-enforced permission profiles.

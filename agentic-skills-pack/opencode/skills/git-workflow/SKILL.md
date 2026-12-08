@@ -11,7 +11,9 @@ Use for every repository change that will be reviewed or shared.
 
 1. Check status and current branch before changing files.
 2. Update the integration branch from origin.
-3. Create a focused feature branch named feature/<area>-<description>.
+3. For multi-file, multi-agent, or risky work, create an isolated worktree or
+   focused feature branch before editing. Verify a clean baseline and preserve
+   unrelated user changes.
 4. Keep unrelated work untouched.
 5. Inspect the diff before staging.
 6. Stage exact paths, not the entire workspace blindly.
@@ -30,3 +32,5 @@ Use for every repository change that will be reviewed or shared.
 - Never rewrite published history to hide a mistake.
 - Do not delete a branch until its work is merged or safely preserved.
 - Follow the repository's GIT_WORKFLOW.md for exact commands.
+- Do not treat a worktree as evidence that tests passed; verify the baseline
+  and final workspace separately.

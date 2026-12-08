@@ -32,6 +32,18 @@ class EngctlTests(unittest.TestCase):
             findings = engctl.verify_profile(root)
             self.assertIn("engineering.json missing key: commands", findings)
 
+    def test_core_contract_verification_requires_completion_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            core = root / "agentic-skills-pack" / "core"
+            core.mkdir(parents=True)
+            for name in ("AGENT_CONTRACT.md", "GLOBAL_GUARDRAILS.md", "MANDATORY_SKILL_ROUTING.md"):
+                (core / name).write_text("ok", encoding="utf-8")
+            self.assertEqual(
+                engctl.verify_core_contracts(root),
+                ["missing core contract: agentic-skills-pack/core/COMPLETION_EVIDENCE.md"],
+            )
+
     def test_workflow_overlay_verification_rejects_invalid_shape(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -67,6 +79,36 @@ class EngctlTests(unittest.TestCase):
             self.assertIn("workflow overlay artifacts.scratchDir must be a safe relative path", findings)
             self.assertIn("workflow overlay triage.categories must not contain duplicates", findings)
             self.assertIn("workflow overlay triage.labels missing key: ready", findings)
+
+    def test_workflow_overlay_rejects_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            overlay_dir = root / "docs" / "agents"
+            overlay_dir.mkdir(parents=True)
+            target = root / "external-workflow.json"
+            target.write_text("{}", encoding="utf-8")
+            (overlay_dir / "workflow.json").symlink_to(target)
+            self.assertEqual(
+                engctl.verify_workflow_overlay(root),
+                ["workflow overlay must not be a symlink"],
+            )
+
+    def test_execution_ledger_verification_checks_shape_and_secrets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = Path(directory) / "ledger.md"
+            ledger.write_text(
+                "Task: demo\nWorkspace: repo\n## Current frontier\n## Slice log\n"
+                "## Decisions and open questions\n## Handoff\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(engctl.verify_execution_ledger(ledger), [])
+            ledger.write_text(
+                "Task: demo\nWorkspace: repo\n## Current frontier\n"
+                "token=sk-abcdefghijklmnopqrstuvwxyz\n",
+                encoding="utf-8",
+            )
+            findings = engctl.verify_execution_ledger(ledger)
+            self.assertIn("execution ledger contains a secret-like token; redact it", findings)
 
     def test_verifiers_report_malformed_nested_objects_without_crashing(self):
         with tempfile.TemporaryDirectory() as directory:

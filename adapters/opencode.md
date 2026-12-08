@@ -9,7 +9,9 @@ permission deny rule.
 
 When configuring a local installation, verify that the source path exists,
 belongs to the expected revision, and is not a personal-only path in a shared
-configuration. Use `engctl doctor` after installation.
+configuration. The absolute instruction paths in a local `opencode.json` are
+machine-specific adapter output; regenerate them when the pack moves or a
+different user installs it. Use `engctl doctor` after installation.
 
 Permission action identifiers are host-version specific. OpenCode V1 uses
 `bash` for shell access and `task` for nested agents. OpenCode V2, including

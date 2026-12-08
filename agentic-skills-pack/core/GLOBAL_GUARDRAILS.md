@@ -33,6 +33,22 @@ These rules apply to every project using this skills pack.
 - Include failure cases and boundary conditions for security and data integrity.
 - Run formatter, linter, type-check, build, and relevant tests before merging.
 - Review the final diff and document checks that could not be run.
+- Do not claim completion, safety, or correctness without fresh evidence for
+  the exact claim. Follow the configured core contract's
+  `COMPLETION_EVIDENCE.md`.
+
+## Context and execution continuity
+
+- For multi-task or multi-session work, keep a small progress ledger in the
+  configured project scratch directory. Resolve the location in this order:
+  workflow overlay scratchDir, a project profile scratchDir, an ignored
+  project-local scratch path, then the OS temporary directory.
+- Record the current task, acceptance criteria, files changed, checks run,
+  open decisions, and the next ready task after each slice.
+- After compaction or handoff, re-read the ledger and re-check external state;
+  never infer completion from memory alone.
+- Redact secrets, credentials, customer data, and authentication headers from
+  ledger paths, commands, and captured output.
 
 ## Change management
 

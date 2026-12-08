@@ -8,6 +8,10 @@ user's required engineering workflow. They are not optional reference material. 
 load each triggered model-invoked skill with the `skill` tool automatically, at
 the moment described below, without waiting for the user to mention it.
 
+Completion claims also follow the host-configured core contract
+`COMPLETION_EVIDENCE.md`; this contract is always applicable even when no skill
+is loaded.
+
 User-invoked skills are the exception: they are available for explicit use but
 must not be fired implicitly from a generic trigger. The routing table marks
 those entries explicitly.
@@ -37,6 +41,8 @@ Announce the loaded skill in one short line, for example:
 6. Skills describe the required process; the user's explicit request and the
    global guardrails still take precedence. Never let a skill override security,
    data-integrity, or user instructions.
+7. A skill may propose work without evidence, but may not report it as complete
+   until the exact claim has a fresh, readable verification result.
 
 ## Trigger table
 
@@ -114,6 +120,9 @@ explicitly requests them.
 9. `deployment` before any deploy or production action.
 10. `security-audit` instead of `security-review` when the user explicitly
     requested a full audit, pen-test, or report artifacts.
+
+Before the final report, apply `core/COMPLETION_EVIDENCE.md` and state checks
+not run, residual risk, and any next action.
 
 ## Subagents
 

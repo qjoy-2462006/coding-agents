@@ -4,7 +4,7 @@ This pack is the canonical, reusable, domain-neutral engineering framework.
 
 ## Layers
 
-1. core — global safety, quality, profile, permission, and evidence rules.
+1. core — global safety, quality, profile, permission, continuity, and evidence rules.
 2. opencode/skills — portable SKILL.md workflows for implementation tasks.
 3. agents — reusable subagent prompts for planning, review, audit, and release.
 4. codex — notes for mounting the same skills in Codex.
@@ -20,6 +20,8 @@ This pack is the canonical, reusable, domain-neutral engineering framework.
 - Never swallow errors or commit secrets.
 - Test critical behavior, failures, boundaries, and regressions.
 - Review the final diff and report verification gaps.
+- Do not claim completion without fresh evidence for the exact claim; use the
+  completion contract and execution ledger for multi-task work.
 
 ## Usage
 
@@ -46,5 +48,8 @@ python3 tools/engctl.py inventory /path/to/project
 python3 tools/engctl.py doctor /path/to/project
 python3 tools/engctl.py verify /path/to/coding-agents
 ```
+
+Use `../../templates/execution-ledger.md` under the target project's configured
+scratch directory when work spans multiple tasks, agents, or context windows.
 
 For the repository branch and pull request process, read GIT_WORKFLOW.md.

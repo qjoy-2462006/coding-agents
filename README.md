@@ -11,7 +11,7 @@ credentials, deployment targets, and business terminology to each project.
 
 The system has four layers:
 
-1. **Core contracts** — safety, evidence, permissions, routing, and reporting.
+1. **Core contracts** — safety, evidence, permissions, routing, continuity, and reporting.
 2. **Skills** — portable workflows for planning, implementation, review, test,
    security, data, operations, and release.
 3. **Subagents** — narrowly scoped roles that produce evidence-backed reports.
@@ -47,6 +47,12 @@ subagent call and behaves as allow. Run tests and diagnostics from the main
 session or an explicitly opted-in agent; use `--shell-policy` only when that
 trade-off is intentional. Restart OpenCode after changing its config, skills,
 instructions, or agents so the new configuration is loaded.
+
+The workflow also merges proven cross-harness practices into the existing
+owner skills: intent-first planning, strict red-green-refactor, systematic
+debugging, per-slice review, progress ledgers across compaction, and fresh
+evidence before completion claims. These patterns are merged into this pack;
+they are not installed as a second plugin.
 
 ## Repository layout
 
@@ -97,4 +103,5 @@ private keys, customer data, or generated runtime state.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
 [core/PROJECT_PROFILE_CONTRACT.md](agentic-skills-pack/core/PROJECT_PROFILE_CONTRACT.md),
-and [core/AGENT_CONTRACT.md](agentic-skills-pack/core/AGENT_CONTRACT.md).
+[core/AGENT_CONTRACT.md](agentic-skills-pack/core/AGENT_CONTRACT.md), and
+[core/COMPLETION_EVIDENCE.md](agentic-skills-pack/core/COMPLETION_EVIDENCE.md).

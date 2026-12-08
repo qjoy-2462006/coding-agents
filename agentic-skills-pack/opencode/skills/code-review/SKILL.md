@@ -11,13 +11,17 @@ Review the requested diff, not an imagined implementation.
 
 1. Read repository instructions and the requested behavior.
 2. Inspect status and diff, including affected tests and migrations.
-3. Trace one representative path from input to side effect.
-4. Check authorization, validation, error paths, resource cleanup, and
+3. Run a specification pass: compare the change line by line with the request,
+   acceptance criteria, plan, and non-goals. Report missing or extra behavior.
+4. Run a quality pass: trace one representative path from input to side effect
+   and check authorization, validation, error paths, resource cleanup, and
    concurrency where relevant.
-5. Compare behavior with acceptance criteria.
-6. Check tests for critical success, failure, and boundary cases.
-7. Run available formatter, linter, type-check, build, and targeted tests.
-8. Report findings by severity and exact location.
+5. Check tests for critical success, failure, and boundary cases. Confirm that
+   new regression tests would have failed before the fix when that evidence is
+   available.
+6. Run available formatter, linter, type-check, build, and targeted tests.
+7. Report findings by severity and exact location, separating specification
+   findings from quality findings.
 
 ## Output
 
@@ -26,5 +30,8 @@ Review the requested diff, not an imagined implementation.
 - Tests and checks run
 - Remaining uncertainty
 - A short approval or request-for-changes conclusion
+
+Do not approve a change because it is plausible or because an agent reported
+success. Approval requires fresh evidence from the final workspace.
 
 Do not make production changes unless the user explicitly asks for fixes.
