@@ -68,6 +68,29 @@ class EngctlTests(unittest.TestCase):
             self.assertIn("workflow overlay triage.categories must not contain duplicates", findings)
             self.assertIn("workflow overlay triage.labels missing key: ready", findings)
 
+    def test_verifiers_report_malformed_nested_objects_without_crashing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            overlay = root / "docs" / "agents"
+            overlay.mkdir(parents=True)
+            (overlay / "workflow.json").write_text(json.dumps({
+                "schemaVersion": 1,
+                "tracker": {"kind": "local"},
+                "artifacts": {"scratchDir": ".scratch"},
+                "triage": {"categories": "bug", "states": ["ready"], "labels": {}},
+            }), encoding="utf-8")
+            findings = engctl.verify_workflow_overlay(root)
+            self.assertIn("workflow overlay triage.categories must be a string list", findings)
+            self.assertIn("workflow overlay triage.labels missing key: ready", findings)
+
+            profile = root / "adapters" / "permission-profiles.json"
+            profile.parent.mkdir(parents=True)
+            profile.write_text(json.dumps({"hostMappings": []}), encoding="utf-8")
+            self.assertEqual(
+                engctl.opencode_profile(root, []),
+                ({}, ["permission profile hostMappings must be an object"]),
+            )
+
     def test_skill_manifest_verification(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

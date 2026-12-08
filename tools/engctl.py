@@ -312,7 +312,9 @@ def verify_workflow_overlay(root: Path) -> list[str]:
             findings.append("workflow overlay triage.labels must be a string map")
         else:
             labels = triage["labels"]
-            expected_labels = set(triage.get("categories", [])) | set(triage.get("states", []))
+            categories = triage.get("categories") if isinstance(triage.get("categories"), list) else []
+            states = triage.get("states") if isinstance(triage.get("states"), list) else []
+            expected_labels = set(categories) | set(states)
             findings.extend(
                 f"workflow overlay triage.labels missing key: {name}"
                 for name in sorted(expected_labels - set(labels))
@@ -353,7 +355,12 @@ def opencode_profile(root: Path, expected_agents: list[str]) -> tuple[dict[str, 
         return {}, [f"invalid permission profile: {exc}"]
 
     findings: list[str] = []
-    host = profile.get("hostMappings", {}).get("opencode")
+    if not isinstance(profile, dict):
+        return {}, ["invalid permission profile: expected an object"]
+    host_mappings = profile.get("hostMappings")
+    if not isinstance(host_mappings, dict):
+        return {}, ["permission profile hostMappings must be an object"]
+    host = host_mappings.get("opencode")
     if not isinstance(host, dict):
         return {}, ["permission profile is missing hostMappings.opencode"]
 
