@@ -42,8 +42,11 @@ match the selected host runtime, and its effective permissions must deny edits
 and nested subagents. V1 reads `agent` plus a `permission` map; V2 reads
 `agents` plus a `permissions` array. The default V2 profile uses Option A from
 `adapters/permission-profiles.json`: pure reviewers deny shell access and
-test/diagnostic reviewers require approval. Restart OpenCode after changing
-its config, skills, instructions, or agents so the new configuration is loaded.
+test/diagnostic reviewers request approval. Measured on Desktop 2.4.x: `deny`
+removes the shell tool from a subagent, while `ask` does **not** block a
+background subagent call; treat `ask` as a prompt preference, not a security
+boundary. Restart OpenCode after changing its config, skills, instructions, or
+agents so the new configuration is loaded.
 
 ## Repository layout
 

@@ -34,3 +34,16 @@ python3 tools/engctl.py host-verify . \
 ```
 
 After changing the config, restart OpenCode and run the default V2 check again.
+
+## Measured enforcement (Desktop 2.4.5)
+
+A controlled subagent probe showed that only `deny` is enforced for background
+subagents. `repo-cartographer` (`shell: deny`) received no shell tool and
+reported `SHELL: UNAVAILABLE`. `verifier` (`shell: ask`) received the shell
+tool and executed the command with no approval request; the child session
+stored no permission rules and no permission request was recorded.
+
+`host-verify` therefore validates the declared policy, but `ask` is not a
+security boundary in this runtime. Use `deny` when a reviewer must be
+structurally unable to run commands, or add an explicit host plugin that
+enforces the approval. Re-measure after upgrading the host runtime.

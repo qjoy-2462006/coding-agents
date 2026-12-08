@@ -69,6 +69,12 @@
           "security-auditor",
           "performance-auditor"
         ]
+      },
+      "measuredEnforcement": {
+        "runtime": "OpenCode Desktop 2.4.5",
+        "deny": "shell tool removed from subagent",
+        "ask": "not enforced for background subagent calls; behaves as allow",
+        "evidence": "repo-cartographer SHELL: UNAVAILABLE; verifier executed the command with no recorded permission request"
       }
     }
   }
