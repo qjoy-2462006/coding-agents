@@ -46,11 +46,17 @@ The global pack must remain domain-neutral.
 ```bash
 python3 /path/to/coding-agents/tools/engctl.py inventory /path/to/project
 python3 /path/to/coding-agents/tools/engctl.py doctor /path/to/project
+python3 /path/to/coding-agents/tools/engctl.py host-verify \
+  /path/to/coding-agents --config ~/.config/opencode/opencode.json
 ```
 
 Resolve tracked secret-like paths and missing project identity before adding
 automation. Warnings such as missing CI may be accepted only when the selected
 project profile explicitly allows them.
+
+Run `host-verify` again after changing the OpenCode config or the canonical
+agent pack. Restart OpenCode after those changes; a running process may retain
+the previous instructions, skills, agent registry, and permission profile.
 
 ## 5. Select gates by maturity
 

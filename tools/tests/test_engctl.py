@@ -79,6 +79,30 @@ class EngctlTests(unittest.TestCase):
             self.assertTrue(proposal["gates"]["securitySensitive"])
             self.assertFalse((root / "engineering.json").exists())
 
+    def test_opencode_host_verification_checks_registration_and_permissions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            agent = root / "agentic-skills-pack" / "agents"
+            agent.mkdir(parents=True)
+            (agent / "reviewer.md").write_text(
+                "---\nname: reviewer\ndescription: A sufficiently useful reviewer description.\n---\n",
+                encoding="utf-8",
+            )
+            config = root / "opencode.json"
+            config.write_text(json.dumps({
+                "agents": {
+                    "reviewer": {
+                        "mode": "subagent",
+                        "permissions": [
+                            {"action": "edit", "resource": "*", "effect": "deny"},
+                            {"action": "shell", "resource": "*", "effect": "ask"},
+                            {"action": "subagent", "resource": "*", "effect": "deny"},
+                        ],
+                    }
+                }
+            }), encoding="utf-8")
+            self.assertEqual(engctl.verify_opencode_config(root, config), [])
+
 
 if __name__ == "__main__":
     unittest.main()

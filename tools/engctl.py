@@ -218,6 +218,50 @@ def verify(root: Path) -> list[str]:
     return findings
 
 
+def verify_opencode_config(root: Path, config_path: Path) -> list[str]:
+    findings: list[str] = []
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return [f"missing OpenCode config: {config_path}"]
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"invalid OpenCode config: {exc}"]
+
+    agents = config.get("agents")
+    if not isinstance(agents, dict):
+        return ["OpenCode config is missing an agents object"]
+
+    agents_root = root / "agentic-skills-pack" / "agents"
+    expected = sorted(
+        parse_frontmatter(path).get("name", "")
+        for path in agents_root.glob("*.md")
+        if parse_frontmatter(path).get("name")
+    )
+    for name in expected:
+        entry = agents.get(name)
+        if not isinstance(entry, dict):
+            findings.append(f"agent is not registered: {name}")
+            continue
+        if entry.get("mode") != "subagent":
+            findings.append(f"agent is not mode=subagent: {name}")
+        permissions = entry.get("permissions")
+        if not isinstance(permissions, list):
+            findings.append(f"agent is missing permissions: {name}")
+            continue
+        rules = {
+            (rule.get("action"), rule.get("resource")): rule.get("effect")
+            for rule in permissions
+            if isinstance(rule, dict)
+        }
+        if rules.get(("edit", "*")) != "deny":
+            findings.append(f"agent edit permission is not denied: {name}")
+        if rules.get(("shell", "*")) not in {"ask", "deny"}:
+            findings.append(f"agent shell permission is not bounded: {name}")
+        if rules.get(("subagent", "*")) != "deny":
+            findings.append(f"agent nested-subagent permission is not denied: {name}")
+    return findings
+
+
 def profile_proposal(
     root: Path,
     maturity: str = "internal",
@@ -300,13 +344,13 @@ def doctor(root: Path) -> tuple[list[str], list[str]]:
 def print_result(command: str, root: Path, payload: object, as_json: bool) -> int:
     if as_json:
         print(json.dumps(payload, indent=2, sort_keys=True))
-        if command == "verify":
+        if command in {"verify", "host-verify"}:
             return 1 if payload else 0
         return 0
     if command in {"inventory", "profile", "init"}:
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 0
-    if command == "verify":
+    if command in {"verify", "host-verify"}:
         findings = payload
         if findings:
             for finding in findings:
@@ -327,12 +371,20 @@ def print_result(command: str, root: Path, payload: object, as_json: bool) -> in
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["inventory", "doctor", "verify", "profile", "init"])
+    parser.add_argument(
+        "command",
+        choices=["inventory", "doctor", "verify", "host-verify", "profile", "init"],
+    )
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--json", action="store_true", dest="as_json")
     parser.add_argument("--maturity", choices=["learning", "internal", "production"], default="internal")
     parser.add_argument("--security-sensitive", action="store_true")
     parser.add_argument("--write", action="store_true", help="write an absent engineering.json for init")
+    parser.add_argument(
+        "--config",
+        default="~/.config/opencode/opencode.json",
+        help="OpenCode config path for host-verify",
+    )
     args = parser.parse_args(argv)
     root = Path(args.root).expanduser().resolve()
     try:
@@ -342,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
             payload = doctor(root)
         elif args.command == "verify":
             payload = verify(root)
+        elif args.command == "host-verify":
+            payload = verify_opencode_config(root, Path(args.config).expanduser())
         elif args.command == "profile":
             payload = profile_proposal(root, args.maturity, args.security_sensitive)
         else:

@@ -28,11 +28,18 @@ python3 tools/engctl.py inventory .
 python3 tools/engctl.py doctor .
 python3 tools/engctl.py verify .
 python3 tools/engctl.py profile /path/to/project --maturity internal
+python3 tools/engctl.py host-verify . --config ~/.config/opencode/opencode.json
 ```
 
 `engctl` is dependency-free and deliberately read-only. It reports repository
 identity, tracked secret-like paths, project metadata, skill/agent manifest
 problems, CI/test evidence, and verification gaps.
+
+`host-verify` checks the OpenCode-side wiring as well: every canonical agent
+must be registered as a `subagent`, and its effective permissions must deny
+edits and nested subagents while requiring approval for shell access. Restart
+OpenCode after changing its config, skills, instructions, or agents so the
+new configuration is loaded.
 
 ## Repository layout
 
