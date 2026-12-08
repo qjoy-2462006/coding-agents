@@ -177,6 +177,30 @@ def verify_skill_manifests(root: Path) -> list[str]:
     return findings
 
 
+def verify_skill_routing(root: Path) -> list[str]:
+    routing_path = root / "agentic-skills-pack" / "core" / "MANDATORY_SKILL_ROUTING.md"
+    skills_root = root / "agentic-skills-pack" / "opencode" / "skills"
+    if not routing_path.is_file():
+        return ["missing skill routing document: agentic-skills-pack/core/MANDATORY_SKILL_ROUTING.md"]
+    if not skills_root.is_dir():
+        return ["cannot verify skill routing without the skill directory"]
+
+    known = {path.parent.name for path in skills_root.glob("*/SKILL.md")}
+    try:
+        lines = routing_path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as exc:
+        return [f"cannot read skill routing document: {exc}"]
+    findings: list[str] = []
+    for line in lines:
+        fields = [field.strip() for field in line.split("|")]
+        if len(fields) < 4 or not fields[2].startswith("`") or not fields[2].endswith("`"):
+            continue
+        skill_name = fields[2].strip("`")
+        if skill_name not in known:
+            findings.append(f"routing references missing skill: {skill_name}")
+    return findings
+
+
 def verify_agent_manifests(root: Path) -> list[str]:
     findings: list[str] = []
     agents_root = root / "agentic-skills-pack" / "agents"
@@ -213,6 +237,7 @@ def verify(root: Path) -> list[str]:
     findings: list[str] = []
     findings.extend(verify_profile(root))
     findings.extend(verify_skill_manifests(root))
+    findings.extend(verify_skill_routing(root))
     findings.extend(verify_agent_manifests(root))
     findings.extend(f"tracked secret-like path: {path}" for path in tracked_secret_paths(root))
     return findings

@@ -25,6 +25,10 @@ This pack is the canonical, reusable, domain-neutral engineering framework.
 
 Start with the target repository's `engineering.json` profile, then use
 project-planner, architecture, and the relevant implementation skill. Use
+`grilling` before consequential decisions when requirements are not settled;
+use `domain-modeling` when project language or invariants are changing; use
+`tdd` for test-first behavior changes, `diagnosing-bugs` for hard failures, and
+`codebase-design` when module seams or interfaces are unclear. Use
 repo-cartographer for multi-project inventory; use test-reviewer, verifier,
 security-auditor, dependency-auditor, migration-reviewer, and release-manager
 at the applicable gates. Add a separate domain pack only when a project needs

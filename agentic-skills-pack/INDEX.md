@@ -12,12 +12,17 @@
 ## Skills
 
 - project-planner — requirements, scope, phases, acceptance criteria
+- grilling — explicit decision-tree interview before consequential work
+- domain-modeling — project vocabulary, scenarios, glossary, and ADR discipline
 - architecture — boundaries, data flow, authorization, transactions, operations
+- codebase-design — deep modules, interfaces, seams, adapters, and locality
 - backend-starter — TypeScript API foundation
 - frontend-starter — React frontend foundation
 - mobile-app-starter — Expo mobile foundation
 - database — schema, constraints, migrations, and rollback
 - test — high-value behavior testing
+- tdd — red-green-refactor at an agreed public seam
+- diagnosing-bugs — reproduce, minimise, hypothesise, fix, and regress hard bugs
 - security-review — security and privacy review
 - security-audit — full six-phase vulnerability audit with a coverage ledger and
   independently validated findings (Cloudflare, MIT)

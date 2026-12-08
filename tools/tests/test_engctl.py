@@ -43,6 +43,26 @@ class EngctlTests(unittest.TestCase):
             )
             self.assertEqual(engctl.verify_skill_manifests(root), [])
 
+    def test_skill_routing_rejects_missing_skill(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            skill = root / "agentic-skills-pack" / "opencode" / "skills" / "example"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text(
+                "---\nname: example\ndescription: A sufficiently useful skill description.\n---\n",
+                encoding="utf-8",
+            )
+            routing = root / "agentic-skills-pack" / "core"
+            routing.mkdir(parents=True)
+            (routing / "MANDATORY_SKILL_ROUTING.md").write_text(
+                "| Situation | Skill ID | Load before |\n"
+                "| --- | --- | --- |\n"
+                "| Example | `missing-skill` | planning |\n",
+                encoding="utf-8",
+            )
+            findings = engctl.verify_skill_routing(root)
+            self.assertEqual(findings, ["routing references missing skill: missing-skill"])
+
     def test_invalid_skill_name_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

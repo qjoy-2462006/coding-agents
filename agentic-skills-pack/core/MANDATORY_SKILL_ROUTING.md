@@ -5,8 +5,12 @@ This file is loaded globally through `~/.config/opencode/opencode.json`
 
 The skills under `agentic-skills-pack/opencode/skills` are the user's required
 engineering workflow. They are not optional reference material. The agent MUST
-load each triggered skill with the `skill` tool automatically, at the moment
-described below, without waiting for the user to mention it.
+load each triggered model-invoked skill with the `skill` tool automatically, at
+the moment described below, without waiting for the user to mention it.
+
+User-invoked skills are the exception: they are available for explicit use but
+must not be fired implicitly from a generic trigger. The routing table marks
+those entries explicitly.
 
 Each target project should also provide an `engineering.json` profile when it
 is more than a disposable learning exercise. Read the profile before selecting
@@ -18,8 +22,10 @@ Announce the loaded skill in one short line, for example:
 
 ## Rules
 
-1. If a trigger below matches, load that skill before acting. Do not ask for
-   permission to use a skill and do not wait for the user to name it.
+1. If a model-invoked trigger below matches, load that skill before acting. Do
+   not ask for permission to use a skill and do not wait for the user to name
+   it. For an explicit/user-invoked row, load it only when the user asks for it
+   or a parent flow explicitly calls it.
 2. If several triggers match, load all of them. Prefer loading one extra skill
    over skipping a required one.
 3. A skill ID is the directory name under `opencode/skills/`. Load it by exact
@@ -36,12 +42,17 @@ Announce the loaded skill in one short line, for example:
 | Situation | Skill ID | Load before |
 | --- | --- | --- |
 | New project, new feature, non-trivial bug, unclear or conflicting requirements, or a change touching more than one file | `project-planner` | planning or writing code |
+| User asks to brainstorm, grill, or stress-test a consequential plan or design | `grilling` | asking the first decision round; keep it explicit/user-invoked |
+| Domain terminology, workflow states, invariants, glossary, ADR, or bounded contexts are being defined or changed | `domain-modeling` | changing the domain model or recording a decision |
 | New system, cross-layer feature, API contract, auth model, data ownership, integration, or deployment shape | `architecture` | designing or coding |
+| Module, interface, seam, adapter, coupling, testability, or deepening opportunity is under discussion | `codebase-design` | designing or restructuring a module |
 | New or existing backend/API/Express/Prisma work | `backend-starter` | backend implementation (audit an existing project, do not blindly scaffold) |
 | New or existing React/Vite frontend work | `frontend-starter` | frontend implementation (audit an existing project, do not blindly scaffold) |
 | New or existing Expo/React Native work | `mobile-app-starter` | mobile implementation (audit an existing project, do not blindly scaffold) |
 | Schema, migration, index, transaction, query design, or data lifecycle | `database` | any database change |
 | Any behavior change or bug fix | `test` | immediately after the code change, before reporting done |
+| User asks for test-first work, red-green-refactor, or an agreed seam needs behavior tests | `tdd` | before writing the first test or implementation slice |
+| Broken, flaky, slow, intermittent, or unexplained behavior needs diagnosis | `diagnosing-bugs` | before hypothesising or changing code |
 | Any diff before commit, push, pull request, or final answer | `code-review` | the review step |
 | Auth, permissions, secrets, personal data, payments, uploads, external services, or destructive actions in a normal change | `security-review` | before commit, merge, or release |
 | Explicit security audit, pen-test, vulnerability hunt, full/comprehensive/end-to-end security review, or audit report artifacts | `security-audit` | before starting the audit; read its `OPENCODE-ADAPTER.md` first |
