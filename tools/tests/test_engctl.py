@@ -1,0 +1,69 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import engctl  # noqa: E402
+
+
+class EngctlTests(unittest.TestCase):
+    def test_parse_frontmatter(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "SKILL.md"
+            path.write_text("---\nname: example\ndescription: A useful skill description.\n---\n", encoding="utf-8")
+            self.assertEqual(engctl.parse_frontmatter(path)["name"], "example")
+
+    def test_iter_files_skips_generated_directories_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "node_modules").mkdir()
+            (root / "src" / "main.py").write_text("pass", encoding="utf-8")
+            (root / "node_modules" / "ignored.js").write_text("ignored", encoding="utf-8")
+            paths = {path.relative_to(root).as_posix() for path in engctl.iter_files(root)}
+            self.assertEqual(paths, {"src/main.py"})
+
+    def test_profile_verification_requires_contract_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "engineering.json").write_text(json.dumps({"schemaVersion": 1}), encoding="utf-8")
+            findings = engctl.verify_profile(root)
+            self.assertIn("engineering.json missing key: commands", findings)
+
+    def test_skill_manifest_verification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            skill = root / "agentic-skills-pack" / "opencode" / "skills" / "example"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text(
+                "---\nname: example\ndescription: A sufficiently useful skill description.\n---\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(engctl.verify_skill_manifests(root), [])
+
+    def test_invalid_skill_name_is_reported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            skill = root / "agentic-skills-pack" / "opencode" / "skills" / "Bad_Name"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text(
+                "---\nname: Bad_Name\ndescription: A sufficiently useful skill description.\n---\n",
+                encoding="utf-8",
+            )
+            findings = engctl.verify_skill_manifests(root)
+            self.assertTrue(any("invalid skill folder name" in item for item in findings))
+
+    def test_secret_name_matching_avoids_source_code_false_positives(self):
+        self.assertFalse(engctl.is_secret_like_name("token.ts"))
+        self.assertFalse(engctl.is_secret_like_name("passwords.py"))
+        self.assertFalse(engctl.is_secret_like_name(".env.example"))
+        self.assertFalse(engctl.is_secret_like_name("secret-hygiene-auditor.md"))
+        self.assertTrue(engctl.is_secret_like_name(".env"))
+        self.assertTrue(engctl.is_secret_like_name("credentials.json"))
+        self.assertTrue(engctl.is_secret_like_name("server.key"))
+
+
+if __name__ == "__main__":
+    unittest.main()

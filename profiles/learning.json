@@ -1,0 +1,8 @@
+{
+  "name": "learning",
+  "purpose": "Practice and experiments; failures are visible and documented.",
+  "requiredGates": ["doctor", "basic-test-or-smoke-check"],
+  "allowMissingCi": true,
+  "allowMissingTypecheck": true,
+  "allowSilentTestSkips": false
+}

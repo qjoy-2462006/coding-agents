@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "coding-agents",
+    "kind": "global-engineering-system",
+    "profile": "shared-framework",
+    "maturity": "production"
+  },
+  "commands": {
+    "test": "python3 -m unittest discover -s tools/tests -v",
+    "doctor": "python3 tools/engctl.py doctor .",
+    "verify": "python3 tools/engctl.py verify ."
+  },
+  "gates": {
+    "required": ["skill-manifests", "agent-manifests", "unit-tests", "doctor"],
+    "securitySensitive": true,
+    "allowSilentTestSkips": false
+  },
+  "adapters": ["opencode", "codex", "cursor", "cline", "copilot"]
+}

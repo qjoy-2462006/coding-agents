@@ -1,0 +1,8 @@
+{
+  "name": "production",
+  "purpose": "User-facing or financially/security-sensitive production software.",
+  "requiredGates": ["doctor", "lint", "typecheck", "build", "test", "security-review", "release-review"],
+  "allowMissingCi": false,
+  "allowMissingTypecheck": false,
+  "allowSilentTestSkips": false
+}

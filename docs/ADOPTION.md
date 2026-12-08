@@ -1,0 +1,54 @@
+# Adoption Guide
+
+## 1. Install the global pack
+
+Expose these directories to the host agent without copying product rules:
+
+```text
+agentic-skills-pack/core
+agentic-skills-pack/opencode/skills
+agentic-skills-pack/agents
+```
+
+Prefer a versioned checkout or release archive over absolute-path symlinks. A
+host adapter may create links or generated copies, but it must record the
+source version and target location.
+
+## 2. Add a project profile
+
+Copy `templates/engineering.json` into the target repository and replace every
+placeholder. Choose one of the supplied maturity profiles or document a local
+profile. Do not put credentials, secrets, or business rules in the profile.
+
+## 3. Add a domain pack when needed
+
+Copy `templates/domain-pack/` into the target project when the agent needs
+business invariants, workflow states, permissions, or domain-specific tests.
+The global pack must remain domain-neutral.
+
+## 4. Run the doctor
+
+```bash
+python3 /path/to/coding-agents/tools/engctl.py inventory /path/to/project
+python3 /path/to/coding-agents/tools/engctl.py doctor /path/to/project
+```
+
+Resolve tracked secret-like paths and missing project identity before adding
+automation. Warnings such as missing CI may be accepted only when the selected
+project profile explicitly allows them.
+
+## 5. Select gates by maturity
+
+- Learning: basic smoke check and visible limitations.
+- Internal: lint, tests, security review, and controlled release evidence.
+- Production: lint, type-check, build, tests, security, migration, rollback,
+  deployment, and release evidence.
+- Shared framework: manifest validation, deterministic tests, adapter checks,
+  and clean-clone installation verification.
+
+## 6. Keep evidence inspectable
+
+Every agent report should identify scope, files reviewed, commands run, results,
+unrun checks, assumptions, and residual risk. Store large audit artifacts
+outside the target repository unless the project explicitly ignores the full
+artifact directory.

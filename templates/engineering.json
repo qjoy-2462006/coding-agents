@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "replace-me",
+    "kind": "application",
+    "profile": "production",
+    "maturity": "internal"
+  },
+  "commands": {
+    "install": "replace-me",
+    "lint": "replace-me",
+    "typecheck": "replace-me",
+    "test": "replace-me",
+    "build": "replace-me"
+  },
+  "gates": {
+    "required": ["test", "code-review"],
+    "securitySensitive": false,
+    "allowSilentTestSkips": false
+  },
+  "adapters": []
+}

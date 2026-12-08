@@ -1,1 +1,84 @@
-# coding-agents
+# Global Engineering System
+
+Reusable, project-neutral skills, subagents, contracts, and verification tools
+for AI-assisted software engineering.
+
+This repository is intentionally not an application template. It defines the
+engineering process around an application while leaving product rules,
+credentials, deployment targets, and business terminology to each project.
+
+## Design
+
+The system has four layers:
+
+1. **Core contracts** — safety, evidence, permissions, routing, and reporting.
+2. **Skills** — portable workflows for planning, implementation, review, test,
+   security, data, operations, and release.
+3. **Subagents** — narrowly scoped roles that produce evidence-backed reports.
+4. **Project overlays** — a project profile and optional domain pack selected by
+   the target repository.
+
+The canonical content lives under `agentic-skills-pack/`. Host integrations
+should adapt this content instead of maintaining separate copies.
+
+## Quick start
+
+```bash
+python3 tools/engctl.py inventory .
+python3 tools/engctl.py doctor .
+python3 tools/engctl.py verify .
+```
+
+`engctl` is dependency-free and deliberately read-only. It reports repository
+identity, tracked secret-like paths, project metadata, skill/agent manifest
+problems, CI/test evidence, and verification gaps.
+
+## Repository layout
+
+```text
+agentic-skills-pack/
+  core/                 global contracts and routing
+  opencode/skills/      canonical portable skills
+  agents/               platform-neutral subagent prompts
+  codex/                Codex adapter notes
+schemas/                machine-readable contracts
+templates/              project and domain-pack templates
+profiles/               maturity profiles for different project types
+tools/                  dependency-free inventory and verification CLI
+docs/                   system design and adoption guidance
+.github/workflows/      repository quality gate
+engineering.json        this repository's project profile
+```
+
+## Project separation
+
+Global skills must not contain POS, hotel, translation, inventory, or other
+business rules. A target repository adds `engineering.json` and, when needed,
+an explicit domain pack. The global system owns the workflow and evidence
+contract; the project owns its product behavior.
+
+## Supported host adapters
+
+- OpenCode — canonical `SKILL.md` directories and agent prompts.
+- Codex — expose the core and skills parent directories through the host's
+  capability configuration.
+- Cursor, Cline, and Copilot — use the adapter contract and generated links or
+  copies; do not edit canonical skill content by hand.
+
+## Quality gates
+
+Every change to this repository must pass the local unit tests and
+`engctl verify .`. Project repositories choose a maturity profile, but a
+production profile must provide formatter, lint, type-check, build, test,
+security, migration, and release evidence without silent skips.
+
+## Safety
+
+Agents are read-only by default. Mutation, credentials, network access,
+deployment, database migrations, and destructive operations require an explicit
+permission profile and a narrow project scope. Never commit `.env`, tokens,
+private keys, customer data, or generated runtime state.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
+[core/PROJECT_PROFILE_CONTRACT.md](agentic-skills-pack/core/PROJECT_PROFILE_CONTRACT.md),
+and [core/AGENT_CONTRACT.md](agentic-skills-pack/core/AGENT_CONTRACT.md).

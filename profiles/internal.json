@@ -1,0 +1,8 @@
+{
+  "name": "internal",
+  "purpose": "Operational tools with limited users and controlled deployment.",
+  "requiredGates": ["doctor", "lint", "test", "code-review", "security-review"],
+  "allowMissingCi": false,
+  "allowMissingTypecheck": false,
+  "allowSilentTestSkips": false
+}

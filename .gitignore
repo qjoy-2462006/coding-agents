@@ -1,0 +1,31 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Dependencies and build output
+node_modules/
+__pycache__/
+*.py[cod]
+dist/
+build/
+coverage/
+.expo/
+.next/
+.turbo/
+
+# Local databases and runtime files
+*.db
+*.sqlite
+*.sqlite3
+*.log
+tmp/
+.temp/
+
+# Editors and operating-system files
+.DS_Store
+.idea/
+.vscode/
