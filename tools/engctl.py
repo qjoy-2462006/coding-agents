@@ -218,6 +218,48 @@ def verify(root: Path) -> list[str]:
     return findings
 
 
+def profile_proposal(root: Path, maturity: str = "internal") -> dict[str, object]:
+    """Build a conservative profile proposal without writing to the project."""
+    scripts = command_keys(root)
+    package_manager = "pnpm" if (root / "pnpm-lock.yaml").is_file() else "npm"
+    commands: dict[str, str] = {}
+    if (root / "package.json").is_file():
+        commands["install"] = f"{package_manager} install"
+        for key in ("lint", "typecheck", "test", "build"):
+            if key in scripts:
+                commands[key] = f"{package_manager} run {key}"
+    if (root / "pyproject.toml").is_file() or (root / "requirements.txt").is_file():
+        commands.setdefault("test", "python3 -m pytest")
+        commands.setdefault("lint", "ruff check .")
+    return {
+        "schemaVersion": 1,
+        "project": {
+            "name": root.name.lower().replace(" ", "-"),
+            "kind": "application",
+            "profile": maturity,
+            "maturity": maturity,
+        },
+        "commands": commands,
+        "gates": {
+            "required": ["doctor", "test", "code-review"],
+            "securitySensitive": False,
+            "allowSilentTestSkips": False,
+        },
+        "adapters": [],
+    }
+
+
+def init_profile(root: Path, maturity: str, write: bool) -> dict[str, object]:
+    profile_path = root / "engineering.json"
+    proposal = profile_proposal(root, maturity)
+    if not write:
+        return {"mode": "proposal", "path": str(profile_path), "profile": proposal}
+    if profile_path.exists():
+        raise FileExistsError(f"profile already exists: {profile_path}")
+    profile_path.write_text(json.dumps(proposal, indent=2) + "\n", encoding="utf-8")
+    return {"mode": "written", "path": str(profile_path), "profile": proposal}
+
+
 def doctor(root: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -244,7 +286,7 @@ def print_result(command: str, root: Path, payload: object, as_json: bool) -> in
         if command == "verify":
             return 1 if payload else 0
         return 0
-    if command == "inventory":
+    if command in {"inventory", "profile", "init"}:
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 0
     if command == "verify":
@@ -268,9 +310,11 @@ def print_result(command: str, root: Path, payload: object, as_json: bool) -> in
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["inventory", "doctor", "verify"])
+    parser.add_argument("command", choices=["inventory", "doctor", "verify", "profile", "init"])
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--json", action="store_true", dest="as_json")
+    parser.add_argument("--maturity", choices=["learning", "internal", "production"], default="internal")
+    parser.add_argument("--write", action="store_true", help="write an absent engineering.json for init")
     args = parser.parse_args(argv)
     root = Path(args.root).expanduser().resolve()
     try:
@@ -278,8 +322,12 @@ def main(argv: list[str] | None = None) -> int:
             payload = inventory(root)
         elif args.command == "doctor":
             payload = doctor(root)
-        else:
+        elif args.command == "verify":
             payload = verify(root)
+        elif args.command == "profile":
+            payload = profile_proposal(root, args.maturity)
+        else:
+            payload = init_profile(root, args.maturity, args.write)
         return print_result(args.command, root, payload, args.as_json)
     except (OSError, ValueError, ScanLimitError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

@@ -40,9 +40,10 @@ If the user asks for bare React Native, React Navigation, or a UI kit
    TypeScript + Expo Router template), or `npx create-expo-app` then
    `npx expo install expo-router` if starting blank.
 3. **Install** via `npx expo install` (keeps versions aligned with the Expo
-   SDK): `expo-router`, `expo-ui` (or the relevant Expo UI packages),
+   SDK): `expo-router`, `@expo/ui` (or the relevant Expo UI packages),
    `@tanstack/react-query`, `react-hook-form`, `@hookform/resolvers`, `zod`,
-   `expo-secure-store` (for refresh tokens), `expo-system-ui` (theme).
+   `expo-secure-store` (for refresh tokens), `expo-system-ui` (theme), and
+   `@react-native-async-storage/async-storage` (for non-sensitive preferences).
 4. **Expo Router tab layout** — in `app/(tabs)/_layout.tsx`, define a default
    tab layout with three tabs: Home, Profile, Settings. Icons from `@expo/vector-icons`
    or Expo UI's icon affordances.
@@ -50,7 +51,7 @@ If the user asks for bare React Native, React Navigation, or a UI kit
    `QueryClientProvider` → `ThemeProvider` → `AuthProvider` → `LanguageProvider`.
 6. **Theme** — light/dark mode via a `ThemeContext` backed by
    `expo-system-ui` / `useColorScheme`, with a manual override toggle persisted
-   via `AsyncStorage` or `expo-scheme`. A `ThemeToggle` component in Settings
+   via `@react-native-async-storage/async-storage`. A `ThemeToggle` component in Settings
    (and optionally header) flips it.
 7. **Localization** — `src/i18n/en.json`, `src/i18n/my.json`, and a
    `LanguageContext` providing `t(key)` and `setLanguage('en' | 'my')`.

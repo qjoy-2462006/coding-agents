@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Perform an independent, evidence-based review of a change for correctness, specification conformance, maintainability, error handling, data integrity, and test adequacy.
+description: Perform an independent, evidence-based review of a change for correctness, specification conformance, maintainability, error handling, data integrity, and test adequacy. Use when reviewing a diff or pull request before merge.
 ---
 
 # Code Review Skill

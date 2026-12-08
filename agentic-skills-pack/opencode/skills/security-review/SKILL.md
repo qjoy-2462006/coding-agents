@@ -1,6 +1,6 @@
 ---
 name: security-review
-description: Review application changes for authentication, authorization, secrets, personal data, input validation, injection, abuse controls, dependency risk, and unsafe operational behavior. Report findings without changing production code.
+description: Review application changes for authentication, authorization, secrets, personal data, input validation, injection, abuse controls, dependency risk, and unsafe operational behavior. Use before merge or release and for security-sensitive changes; report findings without changing production code.
 ---
 
 # Security Review Skill

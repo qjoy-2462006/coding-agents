@@ -20,6 +20,19 @@ Copy `templates/engineering.json` into the target repository and replace every
 placeholder. Choose one of the supplied maturity profiles or document a local
 profile. Do not put credentials, secrets, or business rules in the profile.
 
+To generate a conservative proposal without writing files:
+
+```bash
+python3 /path/to/coding-agents/tools/engctl.py profile /path/to/project --maturity internal
+```
+
+Writing a new profile requires an explicit flag and never overwrites an
+existing one:
+
+```bash
+python3 /path/to/coding-agents/tools/engctl.py init /path/to/project --maturity internal --write
+```
+
 ## 3. Add a domain pack when needed
 
 Copy `templates/domain-pack/` into the target project when the agent needs

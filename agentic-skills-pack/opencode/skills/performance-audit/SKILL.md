@@ -1,6 +1,6 @@
 ---
 name: performance-audit
-description: Audit application performance, reliability, scalability, resource usage, concurrency, and operational limits without changing production code.
+description: Audit application performance, reliability, scalability, resource usage, concurrency, and operational limits without changing production code. Use during performance investigations, incidents, or release readiness checks.
 ---
 
 # Performance and Reliability Audit Skill

@@ -39,7 +39,7 @@ their request instead — this stack is a default, not a mandate.
    (or the equivalent for the chosen package manager).
 3. **Install dependencies** in one pass:
    ```
-   npm i react-router @tanstack/react-query react-hook-form @hookform/resolvers zod lucide-react
+   npm i react-router @tanstack/react-query react-hook-form @hookform/resolvers zod lucide-react next-themes
    npm i -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event tailwindcss @tailwindcss/vite
    ```
 4. **Configure Tailwind** via the Vite plugin (`@tailwindcss/vite`) and a global

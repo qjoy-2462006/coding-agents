@@ -27,6 +27,7 @@ should adapt this content instead of maintaining separate copies.
 python3 tools/engctl.py inventory .
 python3 tools/engctl.py doctor .
 python3 tools/engctl.py verify .
+python3 tools/engctl.py profile /path/to/project --maturity internal
 ```
 
 `engctl` is dependency-free and deliberately read-only. It reports repository
@@ -44,6 +45,7 @@ agentic-skills-pack/
 schemas/                machine-readable contracts
 templates/              project and domain-pack templates
 profiles/               maturity profiles for different project types
+adapters/               host discovery and permission policy notes
 tools/                  dependency-free inventory and verification CLI
 docs/                   system design and adoption guidance
 .github/workflows/      repository quality gate

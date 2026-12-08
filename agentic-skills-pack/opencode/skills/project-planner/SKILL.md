@@ -1,6 +1,6 @@
 ---
 name: project-planner
-description: Turn a project idea, feature request, bug report, or product requirement into a clear specification, phased implementation plan, acceptance criteria, risks, and verification plan before code is changed.
+description: Turn a project idea, feature request, bug report, or product requirement into a clear specification, phased implementation plan, acceptance criteria, risks, and verification plan before code is changed. Use for new projects, non-trivial changes, and unclear requirements.
 ---
 
 # Project Planner Skill

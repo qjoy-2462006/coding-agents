@@ -61,10 +61,11 @@ follow their request instead — this stack is a default, not a mandate.
      seed.ts
    tests/          # Jest + Supertest integration tests
    ```
-5. **Prisma schema** — `DATABASE_URL` from env: local `file:./dev.db`
-   (SQLite provider), prod `postgresql://...` (Postgres provider). Use Prisma's
-   multi-schema or env-based provider switch per current Prisma docs. Define
-   `User` (and any auth-adjacent models) as a starting point. Run
+5. **Prisma schema** — choose the provider at project initialization. Prisma
+   does not switch a single schema between SQLite and PostgreSQL merely by
+   changing `DATABASE_URL`; use PostgreSQL consistently, or maintain separate
+   provider-specific schemas and migration plans. Define `User` (and any
+   auth-adjacent models) as a starting point. Run
    `npx prisma migrate dev --name init` and `npx prisma generate`.
 6. **JWT auth** —
    - `POST /api/v1/auth/register` — hash password with bcrypt, create user,

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "observer": {
+      "read": true,
+      "write": false,
+      "shell": false,
+      "network": false,
+      "secrets": false,
+      "destructive": false,
+      "scope": "approved-project"
+    },
+    "reviewer": {
+      "read": true,
+      "write": false,
+      "shell": "safe-diagnostics-only",
+      "network": false,
+      "secrets": false,
+      "destructive": false,
+      "scope": "approved-project"
+    },
+    "implementer": {
+      "read": true,
+      "write": "approved-worktree-only",
+      "shell": "approved-commands-only",
+      "network": "explicit",
+      "secrets": false,
+      "destructive": false,
+      "scope": "approved-project"
+    },
+    "release": {
+      "read": true,
+      "write": "staged-git-only",
+      "shell": "approved-commands-only",
+      "network": "explicit",
+      "secrets": false,
+      "destructive": "explicit-confirmation",
+      "scope": "approved-project"
+    }
+  }
+}

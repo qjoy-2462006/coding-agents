@@ -64,6 +64,19 @@ class EngctlTests(unittest.TestCase):
         self.assertTrue(engctl.is_secret_like_name("credentials.json"))
         self.assertTrue(engctl.is_secret_like_name("server.key"))
 
+    def test_profile_proposal_is_conservative_and_does_not_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "Demo App"
+            root.mkdir()
+            (root / "package.json").write_text(
+                json.dumps({"scripts": {"test": "vitest", "build": "vite build"}}),
+                encoding="utf-8",
+            )
+            proposal = engctl.profile_proposal(root, "internal")
+            self.assertEqual(proposal["project"]["name"], "demo-app")
+            self.assertEqual(proposal["commands"]["test"], "npm run test")
+            self.assertFalse((root / "engineering.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
