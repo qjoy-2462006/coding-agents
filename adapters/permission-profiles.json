@@ -13,7 +13,7 @@
     "reviewer": {
       "read": true,
       "write": false,
-      "shell": "safe-diagnostics-only",
+      "shell": false,
       "network": false,
       "secrets": false,
       "destructive": false,
@@ -61,20 +61,20 @@
           "migration-reviewer",
           "deployment-reviewer",
           "release-reviewer",
-          "release-manager"
-        ],
-        "ask": [
+          "release-manager",
           "test-reviewer",
           "verifier",
           "security-auditor",
           "performance-auditor"
-        ]
+        ],
+        "ask": []
       },
       "measuredEnforcement": {
-        "runtime": "OpenCode Desktop 2.4.5",
+        "runtime": "OpenCode Desktop 2.4.5-2.4.6",
         "deny": "shell tool removed from subagent",
         "ask": "not enforced for background subagent calls; behaves as allow",
-        "evidence": "repo-cartographer SHELL: UNAVAILABLE; verifier executed the command with no recorded permission request"
+        "evidence": "2.4.5: repo-cartographer SHELL: UNAVAILABLE, verifier executed with no recorded permission request; 2.4.6 with all-deny: verifier and test-reviewer both SHELL: UNAVAILABLE",
+        "policy": "all reviewer subagents deny shell; run tests and diagnostics from the main session or an explicitly opted-in agent"
       }
     }
   }

@@ -187,14 +187,19 @@ class EngctlTests(unittest.TestCase):
         }), encoding="utf-8")
         return root / "opencode.json"
 
-    def _v2_config(self, shell_action: str = "shell", subagent_action: str = "subagent") -> dict:
+    def _v2_config(
+        self,
+        shell_action: str = "shell",
+        subagent_action: str = "subagent",
+        shell_effect: str = "ask",
+    ) -> dict:
         return {
             "agents": {
                 "reviewer": {
                     "mode": "subagent",
                     "permissions": [
                         {"action": "edit", "resource": "*", "effect": "deny"},
-                        {"action": shell_action, "resource": "*", "effect": "ask"},
+                        {"action": shell_action, "resource": "*", "effect": shell_effect},
                         {"action": subagent_action, "resource": "*", "effect": "deny"},
                     ],
                 }
@@ -246,6 +251,31 @@ class EngctlTests(unittest.TestCase):
             findings = engctl.verify_opencode_config(root, config, "opencode-v1")
             self.assertIn("agent bash permission does not match profile: reviewer (expected ask, got deny)", findings)
             self.assertIn("agent nested-task permission is not denied: reviewer", findings)
+
+    def test_opencode_host_verification_shell_policy_override(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = self._write_host_fixture(root)
+            config.write_text(
+                json.dumps(self._v2_config(shell_action="shell", shell_effect="deny")),
+                encoding="utf-8",
+            )
+            # The fixture profile asks for approval; an explicit all-deny
+            # check accepts a stricter config than the profile requests.
+            self.assertEqual(
+                engctl.verify_opencode_config(
+                    root, config, shell_policy="all-deny",
+                ),
+                [],
+            )
+            config.write_text(
+                json.dumps(self._v2_config(shell_action="bash")),
+                encoding="utf-8",
+            )
+            findings = engctl.verify_opencode_config(
+                root, config, shell_policy="all-deny",
+            )
+            self.assertIn("agent shell permission is not bounded: reviewer", findings)
 
     def test_opencode_host_verification_rejects_wrong_config_shape(self):
         with tempfile.TemporaryDirectory() as directory:

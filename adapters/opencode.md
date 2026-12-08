@@ -23,8 +23,9 @@ reads the plural `agents` key with a per-agent `permissions` array and silently
 ignores `permission` maps. A mismatched key is ignored rather than rejected, so
 `host-verify` reports it instead of producing a false pass.
 
-The current profile targets OpenCode V2 and enforces Option A: pure reviewers
-have `shell: deny`, while test and diagnostic reviewers have `shell: ask`.
+The current profile targets OpenCode V2 and denies `shell` for every reviewer
+subagent, because `ask` is not enforced for background subagents. Test and
+diagnostic work runs from the main session or an explicitly opted-in agent.
 Use the V1 vocabulary explicitly when verifying the older CLI:
 
 ```bash
@@ -44,6 +45,7 @@ tool and executed the command with no approval request; the child session
 stored no permission rules and no permission request was recorded.
 
 `host-verify` therefore validates the declared policy, but `ask` is not a
-security boundary in this runtime. Use `deny` when a reviewer must be
-structurally unable to run commands, or add an explicit host plugin that
-enforces the approval. Re-measure after upgrading the host runtime.
+security boundary in this runtime. The default profile uses `deny` for every
+reviewer; `--shell-policy all-ask` exists only for an intentional, temporary
+opt-in, and an explicit host plugin is required if real approval prompts are
+needed. Re-measure after upgrading the host runtime.
