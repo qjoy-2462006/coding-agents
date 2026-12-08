@@ -218,7 +218,11 @@ def verify(root: Path) -> list[str]:
     return findings
 
 
-def profile_proposal(root: Path, maturity: str = "internal") -> dict[str, object]:
+def profile_proposal(
+    root: Path,
+    maturity: str = "internal",
+    security_sensitive: bool = False,
+) -> dict[str, object]:
     """Build a conservative profile proposal without writing to the project."""
     scripts = command_keys(root)
     package_manager = "pnpm" if (root / "pnpm-lock.yaml").is_file() else "npm"
@@ -231,6 +235,14 @@ def profile_proposal(root: Path, maturity: str = "internal") -> dict[str, object
     if (root / "pyproject.toml").is_file() or (root / "requirements.txt").is_file():
         commands.setdefault("test", "python3 -m pytest")
         commands.setdefault("lint", "ruff check .")
+    required_gates = {
+        "learning": ["doctor", "basic-test-or-smoke-check"],
+        "internal": ["doctor", "lint", "test", "code-review", "security-review"],
+        "production": [
+            "doctor", "lint", "typecheck", "build", "test",
+            "security-review", "release-review",
+        ],
+    }[maturity]
     return {
         "schemaVersion": 1,
         "project": {
@@ -241,17 +253,22 @@ def profile_proposal(root: Path, maturity: str = "internal") -> dict[str, object
         },
         "commands": commands,
         "gates": {
-            "required": ["doctor", "test", "code-review"],
-            "securitySensitive": False,
+            "required": required_gates,
+            "securitySensitive": security_sensitive,
             "allowSilentTestSkips": False,
         },
         "adapters": [],
     }
 
 
-def init_profile(root: Path, maturity: str, write: bool) -> dict[str, object]:
+def init_profile(
+    root: Path,
+    maturity: str,
+    security_sensitive: bool,
+    write: bool,
+) -> dict[str, object]:
     profile_path = root / "engineering.json"
-    proposal = profile_proposal(root, maturity)
+    proposal = profile_proposal(root, maturity, security_sensitive)
     if not write:
         return {"mode": "proposal", "path": str(profile_path), "profile": proposal}
     if profile_path.exists():
@@ -314,6 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--json", action="store_true", dest="as_json")
     parser.add_argument("--maturity", choices=["learning", "internal", "production"], default="internal")
+    parser.add_argument("--security-sensitive", action="store_true")
     parser.add_argument("--write", action="store_true", help="write an absent engineering.json for init")
     args = parser.parse_args(argv)
     root = Path(args.root).expanduser().resolve()
@@ -325,9 +343,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "verify":
             payload = verify(root)
         elif args.command == "profile":
-            payload = profile_proposal(root, args.maturity)
+            payload = profile_proposal(root, args.maturity, args.security_sensitive)
         else:
-            payload = init_profile(root, args.maturity, args.write)
+            payload = init_profile(root, args.maturity, args.security_sensitive, args.write)
         return print_result(args.command, root, payload, args.as_json)
     except (OSError, ValueError, ScanLimitError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

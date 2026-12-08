@@ -72,9 +72,11 @@ class EngctlTests(unittest.TestCase):
                 json.dumps({"scripts": {"test": "vitest", "build": "vite build"}}),
                 encoding="utf-8",
             )
-            proposal = engctl.profile_proposal(root, "internal")
+            proposal = engctl.profile_proposal(root, "production", True)
             self.assertEqual(proposal["project"]["name"], "demo-app")
             self.assertEqual(proposal["commands"]["test"], "npm run test")
+            self.assertIn("release-review", proposal["gates"]["required"])
+            self.assertTrue(proposal["gates"]["securitySensitive"])
             self.assertFalse((root / "engineering.json").exists())
 
 

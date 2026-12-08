@@ -23,14 +23,16 @@ profile. Do not put credentials, secrets, or business rules in the profile.
 To generate a conservative proposal without writing files:
 
 ```bash
-python3 /path/to/coding-agents/tools/engctl.py profile /path/to/project --maturity internal
+python3 /path/to/coding-agents/tools/engctl.py profile /path/to/project \
+  --maturity internal --security-sensitive
 ```
 
 Writing a new profile requires an explicit flag and never overwrites an
 existing one:
 
 ```bash
-python3 /path/to/coding-agents/tools/engctl.py init /path/to/project --maturity internal --write
+python3 /path/to/coding-agents/tools/engctl.py init /path/to/project \
+  --maturity internal --security-sensitive --write
 ```
 
 ## 3. Add a domain pack when needed
