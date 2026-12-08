@@ -47,6 +47,27 @@ class EngctlTests(unittest.TestCase):
             self.assertIn("workflow overlay artifacts.scratchDir is required", findings)
             self.assertIn("workflow overlay triage is required", findings)
 
+    def test_workflow_overlay_rejects_duplicates_missing_labels_and_unsafe_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            overlay = root / "docs" / "agents"
+            overlay.mkdir(parents=True)
+            (overlay / "workflow.json").write_text(json.dumps({
+                "schemaVersion": 1,
+                "tracker": {"kind": "github"},
+                "artifacts": {"scratchDir": "../scratch"},
+                "triage": {
+                    "categories": ["bug", "bug"],
+                    "states": ["ready"],
+                    "labels": {"bug": "bug"},
+                },
+            }), encoding="utf-8")
+            findings = engctl.verify_workflow_overlay(root)
+            self.assertIn("workflow overlay tracker.repository is required for hosted trackers", findings)
+            self.assertIn("workflow overlay artifacts.scratchDir must be a safe relative path", findings)
+            self.assertIn("workflow overlay triage.categories must not contain duplicates", findings)
+            self.assertIn("workflow overlay triage.labels missing key: ready", findings)
+
     def test_skill_manifest_verification(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -76,7 +97,37 @@ class EngctlTests(unittest.TestCase):
                 encoding="utf-8",
             )
             findings = engctl.verify_skill_routing(root)
-            self.assertEqual(findings, ["routing references missing skill: missing-skill"])
+            self.assertEqual(findings, [
+                "routing references missing skill: missing-skill",
+                "skill is missing a routing row: example",
+            ])
+
+    def test_skill_routing_rejects_missing_rows_and_flag_drift(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            skills_root = root / "agentic-skills-pack" / "opencode" / "skills"
+            for name, flag in (("automatic", "false"), ("manual", "true")):
+                skill = skills_root / name
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").write_text(
+                    f"---\nname: {name}\ndescription: A sufficiently useful skill description.\n"
+                    f"disable-model-invocation: {flag}\n---\n",
+                    encoding="utf-8",
+                )
+            routing = root / "agentic-skills-pack" / "core"
+            routing.mkdir(parents=True)
+            (routing / "MANDATORY_SKILL_ROUTING.md").write_text(
+                "| Situation | Skill ID | Load before |\n"
+                "| --- | --- | --- |\n"
+                "| Example | `automatic` | planning |\n"
+                "\n### Explicit workflow skills\n"
+                "The explicit list contains `automatic`.\n",
+                encoding="utf-8",
+            )
+            findings = engctl.verify_skill_routing(root)
+            self.assertIn("skill is missing a routing row: manual", findings)
+            self.assertIn("skill is flagged explicit but not declared: manual", findings)
+            self.assertIn("skill is declared explicit but missing disable-model-invocation: automatic", findings)
 
     def test_invalid_skill_name_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -114,47 +165,163 @@ class EngctlTests(unittest.TestCase):
             self.assertTrue(proposal["gates"]["securitySensitive"])
             self.assertFalse((root / "engineering.json").exists())
 
+    def _write_host_fixture(self, root: Path) -> Path:
+        agent = root / "agentic-skills-pack" / "agents"
+        agent.mkdir(parents=True)
+        (agent / "reviewer.md").write_text(
+            "---\nname: reviewer\ndescription: A sufficiently useful reviewer description.\n---\n",
+            encoding="utf-8",
+        )
+        profile = root / "adapters" / "permission-profiles.json"
+        profile.parent.mkdir(parents=True)
+        profile.write_text(json.dumps({
+            "hostMappings": {
+                "opencode": {
+                    "permissionVocabularies": {
+                        "opencode-v1": {"shell": "bash", "subagent": "task"},
+                        "opencode-v2": {"shell": "shell", "subagent": "subagent"},
+                    },
+                    "agentShellPolicies": {"deny": [], "ask": ["reviewer"]},
+                }
+            }
+        }), encoding="utf-8")
+        return root / "opencode.json"
+
+    def _v2_config(
+        self,
+        shell_action: str = "shell",
+        subagent_action: str = "subagent",
+        shell_effect: str = "ask",
+    ) -> dict:
+        return {
+            "agents": {
+                "reviewer": {
+                    "mode": "subagent",
+                    "permissions": [
+                        {"action": "edit", "resource": "*", "effect": "deny"},
+                        {"action": shell_action, "resource": "*", "effect": shell_effect},
+                        {"action": subagent_action, "resource": "*", "effect": "deny"},
+                    ],
+                }
+            }
+        }
+
+    def _v1_config(self) -> dict:
+        return {
+            "agent": {
+                "reviewer": {
+                    "mode": "subagent",
+                    "permission": {"edit": "deny", "bash": "ask", "task": "deny"},
+                }
+            }
+        }
+
     def test_opencode_host_verification_checks_registration_and_permissions(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            agent = root / "agentic-skills-pack" / "agents"
-            agent.mkdir(parents=True)
-            (agent / "reviewer.md").write_text(
-                "---\nname: reviewer\ndescription: A sufficiently useful reviewer description.\n---\n",
+            config = self._write_host_fixture(root)
+            config.write_text(json.dumps(self._v2_config()), encoding="utf-8")
+            self.assertEqual(engctl.verify_opencode_config(root, config), [])
+
+            config.write_text(
+                json.dumps(self._v2_config(shell_action="bash", subagent_action="task")),
                 encoding="utf-8",
             )
-            config = root / "opencode.json"
+            findings = engctl.verify_opencode_config(root, config)
+            self.assertIn("agent shell permission is not bounded: reviewer", findings)
+            self.assertIn("agent nested-subagent permission is not denied: reviewer", findings)
+            self.assertIn("agent uses unsupported bash permission alias: reviewer", findings)
+            self.assertIn("agent uses unsupported task permission alias: reviewer", findings)
+
+    def test_opencode_host_verification_reads_v1_permission_map(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = self._write_host_fixture(root)
+            config.write_text(json.dumps(self._v1_config()), encoding="utf-8")
+            self.assertEqual(engctl.verify_opencode_config(root, config, "opencode-v1"), [])
+
             config.write_text(json.dumps({
-                "agents": {
+                "agent": {
+                    "reviewer": {
+                        "mode": "subagent",
+                        "permission": {"edit": "deny", "bash": "deny", "task": "ask"},
+                    }
+                }
+            }), encoding="utf-8")
+            findings = engctl.verify_opencode_config(root, config, "opencode-v1")
+            self.assertIn("agent bash permission does not match profile: reviewer (expected ask, got deny)", findings)
+            self.assertIn("agent nested-task permission is not denied: reviewer", findings)
+
+    def test_opencode_host_verification_shell_policy_override(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = self._write_host_fixture(root)
+            config.write_text(
+                json.dumps(self._v2_config(shell_action="shell", shell_effect="deny")),
+                encoding="utf-8",
+            )
+            # The fixture profile asks for approval; an explicit all-deny
+            # check accepts a stricter config than the profile requests.
+            self.assertEqual(
+                engctl.verify_opencode_config(
+                    root, config, shell_policy="all-deny",
+                ),
+                [],
+            )
+            config.write_text(
+                json.dumps(self._v2_config(shell_action="bash")),
+                encoding="utf-8",
+            )
+            findings = engctl.verify_opencode_config(
+                root, config, shell_policy="all-deny",
+            )
+            self.assertIn("agent shell permission is not bounded: reviewer", findings)
+
+    def test_opencode_host_verification_rejects_wrong_config_shape(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = self._write_host_fixture(root)
+
+            config.write_text(json.dumps({
+                "agent": {
                     "reviewer": {
                         "mode": "subagent",
                         "permissions": [
                             {"action": "edit", "resource": "*", "effect": "deny"},
-                            {"action": "bash", "resource": "*", "effect": "ask"},
-                            {"action": "task", "resource": "*", "effect": "deny"},
                         ],
                     }
                 }
             }), encoding="utf-8")
-            self.assertEqual(engctl.verify_opencode_config(root, config), [])
+            findings = engctl.verify_opencode_config(root, config, "opencode-v1")
+            self.assertIn(
+                "OpenCode V1 does not support the permissions array; use the permission map: reviewer",
+                findings,
+            )
 
             config.write_text(json.dumps({
                 "agents": {
                     "reviewer": {
                         "mode": "subagent",
-                        "permissions": [
-                            {"action": "edit", "resource": "*", "effect": "deny"},
-                            {"action": "shell", "resource": "*", "effect": "ask"},
-                            {"action": "subagent", "resource": "*", "effect": "deny"},
-                        ],
+                        "permission": {"edit": "deny"},
                     }
                 }
             }), encoding="utf-8")
             findings = engctl.verify_opencode_config(root, config)
-            self.assertIn("agent bash permission is not bounded: reviewer", findings)
-            self.assertIn("agent nested-task permission is not denied: reviewer", findings)
-            self.assertIn("agent uses unsupported shell permission alias: reviewer", findings)
-            self.assertIn("agent uses unsupported subagent permission alias: reviewer", findings)
+            self.assertIn(
+                "OpenCode V2 ignores the per-agent permission map; use the permissions array: reviewer",
+                findings,
+            )
+
+            config.write_text(json.dumps({
+                "agent": {
+                    "reviewer": {
+                        "mode": "subagent",
+                        "permission": {"edit": "deny", "bash": "ask", "task": "deny"},
+                    }
+                }
+            }), encoding="utf-8")
+            findings = engctl.verify_opencode_config(root, config)
+            self.assertIn("OpenCode opencode-v2 ignores the agent key; use agents", findings)
 
 
 if __name__ == "__main__":

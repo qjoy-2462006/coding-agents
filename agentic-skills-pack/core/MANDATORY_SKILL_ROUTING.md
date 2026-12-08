@@ -3,8 +3,8 @@
 This file is loaded globally through `~/.config/opencode/opencode.json`
 (`instructions`) and applies to every project and every session.
 
-The skills under `agentic-skills-pack/opencode/skills` are the user's required
-engineering workflow. They are not optional reference material. The agent MUST
+The skills under the host adapter's configured canonical skill parent are the
+user's required engineering workflow. They are not optional reference material. The agent MUST
 load each triggered model-invoked skill with the `skill` tool automatically, at
 the moment described below, without waiting for the user to mention it.
 
@@ -28,8 +28,9 @@ Announce the loaded skill in one short line, for example:
    or a parent flow explicitly calls it.
 2. If several triggers match, load all of them. Prefer loading one extra skill
    over skipping a required one.
-3. A skill ID is the directory name under `opencode/skills/`. Load it by exact
-   ID with the `skill` tool.
+3. A skill ID is the directory name under the adapter-configured canonical
+   skill parent. Load it by exact ID with the `skill` tool; do not assume a
+   repository-relative path when this file is loaded globally.
 4. If a trigger genuinely does not apply, continue without that skill and say
    why in one line. Never invent a reason to skip a clearly relevant skill.
 5. Never claim a skill was used unless it was actually loaded in this session.

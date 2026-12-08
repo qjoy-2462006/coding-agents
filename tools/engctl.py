@@ -22,6 +22,19 @@ IGNORED_DIRS = {
     ".ruff_cache", ".mypy_cache", ".kilo", "target", "__pycache__",
 }
 SAFE_NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
+OPENCODE_ACTIONS = {
+    "opencode-v1": {"shell": "bash", "subagent": "task"},
+    "opencode-v2": {"shell": "shell", "subagent": "subagent"},
+}
+# A config document must use the shape its runtime actually reads. V1 keeps
+# `agent` (singular) with a `permission` map; V2 reads `agents` (plural) with a
+# `permissions` rule array. The mismatched key is silently ignored by the host,
+# so it must be rejected here instead of producing a false pass.
+OPENCODE_CONFIG_SHAPES = {
+    "opencode-v1": {"agents": "agent", "rules": "permission"},
+    "opencode-v2": {"agents": "agents", "rules": "permissions"},
+}
+SHELL_POLICIES = {"configured", "all-ask", "all-deny"}
 
 
 class ScanLimitError(RuntimeError):
@@ -191,13 +204,41 @@ def verify_skill_routing(root: Path) -> list[str]:
     except (OSError, UnicodeError) as exc:
         return [f"cannot read skill routing document: {exc}"]
     findings: list[str] = []
+    routed: list[str] = []
     for line in lines:
         fields = [field.strip() for field in line.split("|")]
         if len(fields) < 4 or not fields[2].startswith("`") or not fields[2].endswith("`"):
             continue
         skill_name = fields[2].strip("`")
+        routed.append(skill_name)
         if skill_name not in known:
             findings.append(f"routing references missing skill: {skill_name}")
+
+    duplicates = sorted({name for name in routed if routed.count(name) > 1})
+    findings.extend(f"skill has duplicate routing rows: {name}" for name in duplicates)
+    missing = sorted(known - set(routed))
+    findings.extend(f"skill is missing a routing row: {name}" for name in missing)
+
+    explicit_section = re.search(
+        r"### Explicit workflow skills\n(.*?)(?=\n### |\Z)",
+        "\n".join(lines),
+        flags=re.DOTALL,
+    )
+    declared_explicit = set(
+        re.findall(r"`([a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)`", explicit_section.group(1))
+        if explicit_section
+        else []
+    )
+    flagged_explicit = {
+        path.parent.name
+        for path in skills_root.glob("*/SKILL.md")
+        if parse_frontmatter(path).get("disable-model-invocation", "").lower() == "true"
+    }
+    for name in sorted(flagged_explicit - declared_explicit):
+        findings.append(f"skill is flagged explicit but not declared: {name}")
+    for name in sorted(declared_explicit - flagged_explicit):
+        if name in known:
+            findings.append(f"skill is declared explicit but missing disable-model-invocation: {name}")
     return findings
 
 
@@ -260,11 +301,34 @@ def verify_workflow_overlay(root: Path) -> list[str]:
         for key in ("categories", "states"):
             if not isinstance(triage.get(key), list) or not all(isinstance(item, str) for item in triage[key]):
                 findings.append(f"workflow overlay triage.{key} must be a string list")
+            elif not triage[key]:
+                findings.append(f"workflow overlay triage.{key} must not be empty")
+            elif len(set(triage[key])) != len(triage[key]):
+                findings.append(f"workflow overlay triage.{key} must not contain duplicates")
         if not isinstance(triage.get("labels"), dict) or not all(
             isinstance(key, str) and isinstance(value, str)
             for key, value in (triage.get("labels") or {}).items()
         ):
             findings.append("workflow overlay triage.labels must be a string map")
+        else:
+            labels = triage["labels"]
+            expected_labels = set(triage.get("categories", [])) | set(triage.get("states", []))
+            findings.extend(
+                f"workflow overlay triage.labels missing key: {name}"
+                for name in sorted(expected_labels - set(labels))
+            )
+
+    if isinstance(tracker, dict) and tracker.get("kind") in {"github", "gitlab"}:
+        if not isinstance(tracker.get("repository"), str) or not tracker["repository"].strip():
+            findings.append("workflow overlay tracker.repository is required for hosted trackers")
+
+    if isinstance(artifacts, dict):
+        for key, value in artifacts.items():
+            if not isinstance(value, str) or not value:
+                continue
+            path = Path(value)
+            if path.is_absolute() or ".." in path.parts:
+                findings.append(f"workflow overlay artifacts.{key} must be a safe relative path")
     return findings
 
 
@@ -279,8 +343,106 @@ def verify(root: Path) -> list[str]:
     return findings
 
 
-def verify_opencode_config(root: Path, config_path: Path) -> list[str]:
+def opencode_profile(root: Path, expected_agents: list[str]) -> tuple[dict[str, str], list[str]]:
+    profile_path = root / "adapters" / "permission-profiles.json"
+    try:
+        profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}, [f"missing permission profile: {profile_path}"]
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        return {}, [f"invalid permission profile: {exc}"]
+
     findings: list[str] = []
+    host = profile.get("hostMappings", {}).get("opencode")
+    if not isinstance(host, dict):
+        return {}, ["permission profile is missing hostMappings.opencode"]
+
+    vocabularies = host.get("permissionVocabularies")
+    if not isinstance(vocabularies, dict):
+        findings.append("permission profile is missing OpenCode permission vocabularies")
+    else:
+        for version, expected in OPENCODE_ACTIONS.items():
+            actual = vocabularies.get(version)
+            if actual != expected:
+                findings.append(f"permission profile has incorrect {version} action vocabulary")
+
+    policies = host.get("agentShellPolicies")
+    if not isinstance(policies, dict):
+        return {}, findings + ["permission profile is missing agentShellPolicies"]
+    configured: dict[str, str] = {}
+    for effect in ("deny", "ask"):
+        names = policies.get(effect)
+        if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+            findings.append(f"permission profile agentShellPolicies.{effect} must be a string list")
+            continue
+        for name in names:
+            if name in configured:
+                findings.append(f"agent appears in multiple shell policy groups: {name}")
+            configured[name] = effect
+
+    expected_set = set(expected_agents)
+    configured_set = set(configured)
+    findings.extend(
+        f"permission profile is missing shell policy for agent: {name}"
+        for name in sorted(expected_set - configured_set)
+    )
+    findings.extend(
+        f"permission profile has unknown agent shell policy: {name}"
+        for name in sorted(configured_set - expected_set)
+    )
+    return configured, findings
+
+
+def opencode_rule_map(entry: dict, vocabulary: str) -> tuple[dict[tuple[str, str], str], list[str], bool]:
+    """Return the effective rules for one agent entry in the host shape.
+
+    V1 accepts `permission: {tool: effect}` and rejects `permissions` arrays.
+    V2 reads `permissions` arrays and silently ignores `permission` maps.
+    """
+    shape = OPENCODE_CONFIG_SHAPES[vocabulary]
+    rules: dict[tuple[str, str], str] = {}
+    findings: list[str] = []
+    if vocabulary == "opencode-v1" and "permissions" in entry:
+        findings.append("OpenCode V1 does not support the permissions array; use the permission map")
+        return rules, findings, False
+    if vocabulary == "opencode-v2" and "permission" in entry:
+        findings.append("OpenCode V2 ignores the per-agent permission map; use the permissions array")
+        return rules, findings, False
+
+    raw = entry.get(shape["rules"])
+    if shape["rules"] == "permissions":
+        if not isinstance(raw, list):
+            findings.append("agent is missing permissions")
+            return rules, findings, False
+        for rule in raw:
+            if isinstance(rule, dict):
+                rules[(rule.get("action"), rule.get("resource"))] = rule.get("effect")
+        return rules, findings, True
+
+    if not isinstance(raw, dict):
+        findings.append("agent is missing a permission map")
+        return rules, findings, False
+    for tool, value in raw.items():
+        if isinstance(value, str):
+            rules[(tool, "*")] = value
+        elif isinstance(value, dict):
+            for pattern, effect in value.items():
+                if isinstance(effect, str):
+                    rules[(tool, pattern)] = effect
+    return rules, findings, True
+
+
+def verify_opencode_config(
+    root: Path,
+    config_path: Path,
+    permission_vocabulary: str = "opencode-v2",
+    shell_policy: str = "configured",
+) -> list[str]:
+    findings: list[str] = []
+    if permission_vocabulary not in OPENCODE_ACTIONS:
+        return [f"unsupported OpenCode permission vocabulary: {permission_vocabulary}"]
+    if shell_policy not in SHELL_POLICIES:
+        return [f"unsupported shell policy: {shell_policy}"]
     try:
         config = json.loads(config_path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -288,9 +450,16 @@ def verify_opencode_config(root: Path, config_path: Path) -> list[str]:
     except (OSError, json.JSONDecodeError) as exc:
         return [f"invalid OpenCode config: {exc}"]
 
-    agents = config.get("agents")
+    shape = OPENCODE_CONFIG_SHAPES[permission_vocabulary]
+    other_agents_key = "agents" if shape["agents"] == "agent" else "agent"
+    if isinstance(config.get(other_agents_key), dict):
+        findings.append(
+            f"OpenCode {permission_vocabulary} ignores the {other_agents_key} key; "
+            f"use {shape['agents']}"
+        )
+    agents = config.get(shape["agents"])
     if not isinstance(agents, dict):
-        return ["OpenCode config is missing an agents object"]
+        return findings + [f"OpenCode config is missing an {shape['agents']} object"]
 
     agents_root = root / "agentic-skills-pack" / "agents"
     expected = sorted(
@@ -298,6 +467,19 @@ def verify_opencode_config(root: Path, config_path: Path) -> list[str]:
         for path in agents_root.glob("*.md")
         if parse_frontmatter(path).get("name")
     )
+    configured_policy, profile_findings = opencode_profile(root, expected)
+    findings.extend(profile_findings)
+    if shell_policy == "all-ask":
+        configured_policy = {name: "ask" for name in expected}
+    elif shell_policy == "all-deny":
+        configured_policy = {name: "deny" for name in expected}
+    actions = OPENCODE_ACTIONS[permission_vocabulary]
+    unsupported_aliases = {
+        action
+        for version, vocabulary in OPENCODE_ACTIONS.items()
+        if version != permission_vocabulary
+        for action in vocabulary.values()
+    }
     for name in expected:
         entry = agents.get(name)
         if not isinstance(entry, dict):
@@ -305,25 +487,26 @@ def verify_opencode_config(root: Path, config_path: Path) -> list[str]:
             continue
         if entry.get("mode") != "subagent":
             findings.append(f"agent is not mode=subagent: {name}")
-        permissions = entry.get("permissions")
-        if not isinstance(permissions, list):
-            findings.append(f"agent is missing permissions: {name}")
+        rules, rule_findings, valid = opencode_rule_map(entry, permission_vocabulary)
+        findings.extend(f"{message}: {name}" for message in rule_findings)
+        if not valid:
             continue
-        rules = {
-            (rule.get("action"), rule.get("resource")): rule.get("effect")
-            for rule in permissions
-            if isinstance(rule, dict)
-        }
         if rules.get(("edit", "*")) != "deny":
             findings.append(f"agent edit permission is not denied: {name}")
-        if rules.get(("bash", "*")) not in {"ask", "deny"}:
-            findings.append(f"agent bash permission is not bounded: {name}")
-        if rules.get(("task", "*")) != "deny":
-            findings.append(f"agent nested-task permission is not denied: {name}")
-        if ("shell", "*") in rules:
-            findings.append(f"agent uses unsupported shell permission alias: {name}")
-        if ("subagent", "*") in rules:
-            findings.append(f"agent uses unsupported subagent permission alias: {name}")
+        shell_effect = rules.get((actions["shell"], "*"))
+        if shell_effect not in {"ask", "deny"}:
+            findings.append(f"agent {actions['shell']} permission is not bounded: {name}")
+        expected_shell_effect = configured_policy.get(name)
+        if expected_shell_effect and shell_effect != expected_shell_effect:
+            findings.append(
+                f"agent {actions['shell']} permission does not match profile: "
+                f"{name} (expected {expected_shell_effect}, got {shell_effect or 'missing'})"
+            )
+        if rules.get((actions["subagent"], "*")) != "deny":
+            findings.append(f"agent nested-{actions['subagent']} permission is not denied: {name}")
+        for alias in sorted(unsupported_aliases):
+            if (alias, "*") in rules:
+                findings.append(f"agent uses unsupported {alias} permission alias: {name}")
     return findings
 
 
@@ -450,6 +633,18 @@ def main(argv: list[str] | None = None) -> int:
         default="~/.config/opencode/opencode.json",
         help="OpenCode config path for host-verify",
     )
+    parser.add_argument(
+        "--permission-vocabulary",
+        choices=sorted(OPENCODE_ACTIONS),
+        default="opencode-v2",
+        help="OpenCode permission action vocabulary used by host-verify",
+    )
+    parser.add_argument(
+        "--shell-policy",
+        choices=sorted(SHELL_POLICIES),
+        default="configured",
+        help="shell policy enforced by host-verify; configured reads adapters/permission-profiles.json",
+    )
     args = parser.parse_args(argv)
     root = Path(args.root).expanduser().resolve()
     try:
@@ -460,7 +655,12 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "verify":
             payload = verify(root)
         elif args.command == "host-verify":
-            payload = verify_opencode_config(root, Path(args.config).expanduser())
+            payload = verify_opencode_config(
+                root,
+                Path(args.config).expanduser(),
+                args.permission_vocabulary,
+                args.shell_policy,
+            )
         elif args.command == "profile":
             payload = profile_proposal(root, args.maturity, args.security_sensitive)
         else:
