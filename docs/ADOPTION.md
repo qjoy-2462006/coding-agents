@@ -48,7 +48,12 @@ python3 /path/to/coding-agents/tools/engctl.py inventory /path/to/project
 python3 /path/to/coding-agents/tools/engctl.py doctor /path/to/project
 python3 /path/to/coding-agents/tools/engctl.py host-verify \
   /path/to/coding-agents --config ~/.config/opencode/opencode.json
+# Use --permission-vocabulary opencode-v1 for the legacy CLI runtime.
 ```
+
+V1 and V2 also use different config shapes: V1 reads `agent` with a
+`permission` map; V2 reads `agents` with a `permissions` array. `host-verify`
+rejects the wrong shape because the host would otherwise ignore it silently.
 
 Resolve tracked secret-like paths and missing project identity before adding
 automation. Warnings such as missing CI may be accepted only when the selected

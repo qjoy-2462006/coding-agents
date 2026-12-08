@@ -29,6 +29,7 @@ python3 tools/engctl.py doctor .
 python3 tools/engctl.py verify .
 python3 tools/engctl.py profile /path/to/project --maturity internal
 python3 tools/engctl.py host-verify . --config ~/.config/opencode/opencode.json
+# For the legacy OpenCode V1 CLI, add: --permission-vocabulary opencode-v1
 ```
 
 `engctl` is dependency-free and deliberately read-only. It reports repository
@@ -36,10 +37,13 @@ identity, tracked secret-like paths, project metadata, skill/agent manifest
 problems, CI/test evidence, and verification gaps.
 
 `host-verify` checks the OpenCode-side wiring as well: every canonical agent
-must be registered as a `subagent`, and its effective permissions must deny
-edits and nested subagents while requiring approval for shell access. Restart
-OpenCode after changing its config, skills, instructions, or agents so the
-new configuration is loaded.
+must be registered as a `subagent`, its config shape and action vocabulary must
+match the selected host runtime, and its effective permissions must deny edits
+and nested subagents. V1 reads `agent` plus a `permission` map; V2 reads
+`agents` plus a `permissions` array. The default V2 profile uses Option A from
+`adapters/permission-profiles.json`: pure reviewers deny shell access and
+test/diagnostic reviewers require approval. Restart OpenCode after changing
+its config, skills, instructions, or agents so the new configuration is loaded.
 
 ## Repository layout
 

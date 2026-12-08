@@ -1,23 +1,27 @@
 # Git Workflow
 
-Repository:
+Repository: determine from the target project's remote and hosting metadata.
 
-The shared integration branch is \`develop\`. Work should be done on a feature
-branch and merged through a pull request.
+The integration branch is project-specific. Read the repository's default
+branch before starting; never assume \`main\` or \`develop\`. Work should be
+done on a feature branch and merged through a pull request unless the project
+explicitly uses a different reviewed flow.
 
 ## 1. Update before starting a task
 
 \`\`\`bash
-git checkout develop
-git pull origin develop
+git fetch origin
+git checkout <integration-branch>
+git pull --ff-only origin <integration-branch>
 \`\`\`
 
 ## 2. Create a task branch
 
-Use the format \`feature/<area>-<description>\`.
+Use the host/repository convention; when no convention is documented, use
+\`codex/<area>-<description>\`.
 
 \`\`\`bash
-git checkout -b feature/<area>-<description>
+git checkout -b codex/<area>-<description>
 \`\`\`
 
 Example:
@@ -44,7 +48,7 @@ Use Conventional Commit types such as \`feat\`, \`fix\`, \`style\`, \`refactor\`
 First push:
 
 \`\`\`bash
-git push -u origin feature/<area>-<description>
+git push -u origin codex/<area>-<description>
 \`\`\`
 
 Later pushes:
@@ -57,7 +61,7 @@ git push
 
 1. Open the GitHub repository.
 2. Select **Compare & pull request**.
-3. Set the base branch to \`develop\`.
+3. Set the base branch to the repository's detected integration branch.
 4. Add a clear title and description.
 5. Assign a team member as reviewer.
 6. Include tests, verification results, and any migration or security notes.
@@ -68,9 +72,9 @@ or unreviewed data migrations.
 ## 6. Clean up after merge
 
 \`\`\`bash
-git checkout develop
-git pull origin develop
-git branch -d feature/<area>-<description>
+git checkout <integration-branch>
+git pull --ff-only origin <integration-branch>
+git branch -d codex/<area>-<description>
 \`\`\`
 
 Delete the remote branch from GitHub after the pull request is merged.

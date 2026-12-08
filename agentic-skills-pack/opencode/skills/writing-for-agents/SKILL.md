@@ -23,9 +23,10 @@ reference text.
   host adapter.
 
 When editing a skill, preserve its frontmatter, invocation policy, and exact
-folder/name match. Read `skill-creator` before creating a new skill and run the
-repository's manifest checks afterward. When editing an agent contract or
-steering file, check every pointer target and the global/project scope.
+folder/name match. If the host provides a `skill-creator` capability, read it
+before creating a new skill; otherwise use this pack's manifest and routing
+checks as the creation gate. When editing an agent contract or steering file,
+check every pointer target and the global/project scope.
 
 ## Review
 
