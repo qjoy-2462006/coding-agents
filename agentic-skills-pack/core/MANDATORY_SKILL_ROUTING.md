@@ -44,6 +44,12 @@ Announce the loaded skill in one short line, for example:
 | New project, new feature, non-trivial bug, unclear or conflicting requirements, or a change touching more than one file | `project-planner` | planning or writing code |
 | User asks to brainstorm, grill, or stress-test a consequential plan or design | `grilling` | asking the first decision round; keep it explicit/user-invoked |
 | Domain terminology, workflow states, invariants, glossary, ADR, or bounded contexts are being defined or changed | `domain-modeling` | changing the domain model or recording a decision |
+| Project has no workflow overlay before using tracker-backed planning flows | `setup-project-workflow` | explicit setup before to-spec, to-tickets, triage, or wayfinder |
+| Approved conversation or feature needs a durable specification | `to-spec` | explicit synthesis before ticketing or implementation |
+| Approved spec or plan needs dependency-aware implementation tickets | `to-tickets` | explicit ticket drafting before publishing or implementation |
+| Issue or pull request needs classification, evidence, or state transition | `triage` | explicit queue management |
+| Work is too large or uncertain for one context window | `wayfinder` | explicit decision-map planning |
+| User asks to execute an approved spec or ready ticket | `implement` | explicit implementation orchestration |
 | New system, cross-layer feature, API contract, auth model, data ownership, integration, or deployment shape | `architecture` | designing or coding |
 | Module, interface, seam, adapter, coupling, testability, or deepening opportunity is under discussion | `codebase-design` | designing or restructuring a module |
 | New or existing backend/API/Express/Prisma work | `backend-starter` | backend implementation (audit an existing project, do not blindly scaffold) |
@@ -53,6 +59,12 @@ Announce the loaded skill in one short line, for example:
 | Any behavior change or bug fix | `test` | immediately after the code change, before reporting done |
 | User asks for test-first work, red-green-refactor, or an agreed seam needs behavior tests | `tdd` | before writing the first test or implementation slice |
 | Broken, flaky, slow, intermittent, or unexplained behavior needs diagnosis | `diagnosing-bugs` | before hypothesising or changing code |
+| External facts, standards, APIs, or documentation need verification | `research` | before relying on the claim |
+| User asks for a session retrospective or repeated workflow improvement | `retro` | explicit retrospective; present recommendations before changing the environment |
+| A runnable experiment can answer a logic, state, or UI design question faster than discussion | `prototype` | before committing to production architecture |
+| Work must cross a context or agent boundary | `handoff` | explicit handoff artifact |
+| The working tree contains an active merge or rebase conflict | `resolving-merge-conflicts` | before resolving any hunk |
+| Agent-facing skills, contracts, AGENTS.md, or CLAUDE.md are being written | `writing-for-agents` | before editing agent-facing instructions |
 | Any diff before commit, push, pull request, or final answer | `code-review` | the review step |
 | Auth, permissions, secrets, personal data, payments, uploads, external services, or destructive actions in a normal change | `security-review` | before commit, merge, or release |
 | Explicit security audit, pen-test, vulnerability hunt, full/comprehensive/end-to-end security review, or audit report artifacts | `security-audit` | before starting the audit; read its `OPENCODE-ADAPTER.md` first |
@@ -64,6 +76,14 @@ Announce the loaded skill in one short line, for example:
 
 Read-only checks such as `git status`, `git diff`, and `git log` do not require
 `git-workflow`.
+
+### Explicit workflow skills
+
+The following skills are explicit flows and must not be fired implicitly from a
+generic trigger: `grilling`, `setup-project-workflow`, `to-spec`, `to-tickets`,
+`triage`, `wayfinder`, `implement`, `retro`, `handoff`, and
+`resolving-merge-conflicts`. They are available when the user or a parent flow
+explicitly requests them.
 
 ### Security skill choice
 

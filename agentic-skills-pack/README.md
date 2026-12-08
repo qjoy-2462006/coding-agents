@@ -29,6 +29,11 @@ project-planner, architecture, and the relevant implementation skill. Use
 use `domain-modeling` when project language or invariants are changing; use
 `tdd` for test-first behavior changes, `diagnosing-bugs` for hard failures, and
 `codebase-design` when module seams or interfaces are unclear. Use
+`setup-project-workflow` once before the explicit `to-spec`, `to-tickets`,
+`triage`, or `wayfinder` flows; use `implement` only for approved specs or ready
+ticket frontiers. `research`, `retro`, `prototype`, `handoff`,
+`resolving-merge-conflicts`, and `writing-for-agents` cover surrounding
+engineering work without changing project policy silently. Use
 repo-cartographer for multi-project inventory; use test-reviewer, verifier,
 security-auditor, dependency-auditor, migration-reviewer, and release-manager
 at the applicable gates. Add a separate domain pack only when a project needs

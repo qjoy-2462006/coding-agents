@@ -32,6 +32,21 @@ class EngctlTests(unittest.TestCase):
             findings = engctl.verify_profile(root)
             self.assertIn("engineering.json missing key: commands", findings)
 
+    def test_workflow_overlay_verification_rejects_invalid_shape(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            overlay = root / "docs" / "agents"
+            overlay.mkdir(parents=True)
+            (overlay / "workflow.json").write_text(
+                json.dumps({"schemaVersion": 2, "tracker": {"kind": "unknown"}}),
+                encoding="utf-8",
+            )
+            findings = engctl.verify_workflow_overlay(root)
+            self.assertIn("workflow overlay schemaVersion must be 1", findings)
+            self.assertIn("workflow overlay tracker.kind must be github, gitlab, local, or other", findings)
+            self.assertIn("workflow overlay artifacts.scratchDir is required", findings)
+            self.assertIn("workflow overlay triage is required", findings)
+
     def test_skill_manifest_verification(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

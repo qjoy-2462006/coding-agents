@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "tracker": {
+    "kind": "local",
+    "repository": "",
+    "externalPullRequests": false
+  },
+  "artifacts": {
+    "glossary": "GLOSSARY.md",
+    "glossaryMap": "GLOSSARY-MAP.md",
+    "adrDir": "docs/adr",
+    "agentDocsDir": "docs/agents",
+    "scratchDir": ".scratch"
+  },
+  "triage": {
+    "categories": ["bug", "enhancement"],
+    "states": ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix"],
+    "labels": {
+      "bug": "bug",
+      "enhancement": "enhancement",
+      "needs-triage": "needs-triage",
+      "needs-info": "needs-info",
+      "ready-for-agent": "ready-for-agent",
+      "ready-for-human": "ready-for-human",
+      "wontfix": "wontfix"
+    }
+  }
+}

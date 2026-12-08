@@ -14,6 +14,12 @@
 - project-planner — requirements, scope, phases, acceptance criteria
 - grilling — explicit decision-tree interview before consequential work
 - domain-modeling — project vocabulary, scenarios, glossary, and ADR discipline
+- setup-project-workflow — configure the optional project workflow overlay
+- to-spec — synthesize an approved conversation into a durable specification
+- to-tickets — create tracer-bullet tickets with blocking edges
+- triage — verify and move issues through category/state transitions
+- wayfinder — map large uncertain work as decision tickets
+- implement — execute approved specs or ready ticket frontiers
 - architecture — boundaries, data flow, authorization, transactions, operations
 - codebase-design — deep modules, interfaces, seams, adapters, and locality
 - backend-starter — TypeScript API foundation
@@ -23,6 +29,12 @@
 - test — high-value behavior testing
 - tdd — red-green-refactor at an agreed public seam
 - diagnosing-bugs — reproduce, minimise, hypothesise, fix, and regress hard bugs
+- research — primary-source research with citations and uncertainty
+- retro — improve agent environment, checks, navigation, and standards
+- prototype — disposable experiments for logic or UI decisions
+- handoff — redacted cross-session continuation context
+- resolving-merge-conflicts — intent-led conflict resolution and verification
+- writing-for-agents — precise agent-facing documents and progressive disclosure
 - security-review — security and privacy review
 - security-audit — full six-phase vulnerability audit with a coverage ledger and
   independently validated findings (Cloudflare, MIT)

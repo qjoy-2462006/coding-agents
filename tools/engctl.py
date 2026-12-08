@@ -233,9 +233,45 @@ def verify_profile(root: Path) -> list[str]:
     return [f"engineering.json missing key: {key}" for key in sorted(required - set(data))]
 
 
+def verify_workflow_overlay(root: Path) -> list[str]:
+    overlay = root / "docs" / "agents" / "workflow.json"
+    if not overlay.exists():
+        return []
+    try:
+        data = json.loads(overlay.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        return [f"invalid workflow overlay: {exc}"]
+    if not isinstance(data, dict):
+        return ["invalid workflow overlay: expected an object"]
+
+    findings: list[str] = []
+    if data.get("schemaVersion") != 1:
+        findings.append("workflow overlay schemaVersion must be 1")
+    tracker = data.get("tracker")
+    if not isinstance(tracker, dict) or tracker.get("kind") not in {"github", "gitlab", "local", "other"}:
+        findings.append("workflow overlay tracker.kind must be github, gitlab, local, or other")
+    artifacts = data.get("artifacts")
+    if not isinstance(artifacts, dict) or not isinstance(artifacts.get("scratchDir"), str):
+        findings.append("workflow overlay artifacts.scratchDir is required")
+    triage = data.get("triage")
+    if not isinstance(triage, dict):
+        findings.append("workflow overlay triage is required")
+    else:
+        for key in ("categories", "states"):
+            if not isinstance(triage.get(key), list) or not all(isinstance(item, str) for item in triage[key]):
+                findings.append(f"workflow overlay triage.{key} must be a string list")
+        if not isinstance(triage.get("labels"), dict) or not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in (triage.get("labels") or {}).items()
+        ):
+            findings.append("workflow overlay triage.labels must be a string map")
+    return findings
+
+
 def verify(root: Path) -> list[str]:
     findings: list[str] = []
     findings.extend(verify_profile(root))
+    findings.extend(verify_workflow_overlay(root))
     findings.extend(verify_skill_manifests(root))
     findings.extend(verify_skill_routing(root))
     findings.extend(verify_agent_manifests(root))

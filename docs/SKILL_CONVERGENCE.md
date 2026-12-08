@@ -38,9 +38,11 @@ host assumptions.
 5. The OpenCode skill parent discovers the new directories after restart.
 6. No project code, secrets, credentials, or external tracker state changes.
 
-## Follow-up phases
+## Phase 2 completed in this change
 
-- Add `to-spec`, `to-tickets`, and `triage` only after an issue-tracker overlay
-  contract exists.
-- Add `research`, `retro`, `prototype`, `handoff`, and merge-conflict guidance
-  after the first phase is used in real sessions and produces observed gaps.
+- Added workflow flows: `setup-project-workflow`, `to-spec`, `to-tickets`,
+  `triage`, `wayfinder`, and `implement`.
+- Added surrounding engineering flows: `research`, `retro`, `prototype`,
+  `handoff`, `resolving-merge-conflicts`, and `writing-for-agents`.
+- Added the optional workflow overlay schema and template.
+- Kept external tracker writes behind draft and confirmation boundaries.

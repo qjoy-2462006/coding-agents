@@ -67,7 +67,19 @@ the previous instructions, skills, agent registry, and permission profile.
 - Shared framework: manifest validation, deterministic tests, adapter checks,
   and clean-clone installation verification.
 
-## 6. Keep evidence inspectable
+## 6. Configure the optional workflow overlay
+
+Before using tracker-backed planning flows, run the explicit
+`setup-project-workflow` skill. It should create `docs/agents/workflow.json`
+only after confirming the tracker, triage labels, glossary/ADR locations, and
+scratch directory. The overlay is optional; projects may use local markdown or
+another documented tracker.
+
+The reusable template is `templates/workflow.json`, and its machine-readable
+contract is `schemas/workflow-overlay.schema.json`. Never let a workflow skill
+create issues, labels, comments, or links without explicit user confirmation.
+
+## 7. Keep evidence inspectable
 
 Every agent report should identify scope, files reviewed, commands run, results,
 unrun checks, assumptions, and residual risk. Store large audit artifacts
