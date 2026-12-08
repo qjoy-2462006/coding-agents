@@ -95,13 +95,31 @@ class EngctlTests(unittest.TestCase):
                         "mode": "subagent",
                         "permissions": [
                             {"action": "edit", "resource": "*", "effect": "deny"},
+                            {"action": "bash", "resource": "*", "effect": "ask"},
+                            {"action": "task", "resource": "*", "effect": "deny"},
+                        ],
+                    }
+                }
+            }), encoding="utf-8")
+            self.assertEqual(engctl.verify_opencode_config(root, config), [])
+
+            config.write_text(json.dumps({
+                "agents": {
+                    "reviewer": {
+                        "mode": "subagent",
+                        "permissions": [
+                            {"action": "edit", "resource": "*", "effect": "deny"},
                             {"action": "shell", "resource": "*", "effect": "ask"},
                             {"action": "subagent", "resource": "*", "effect": "deny"},
                         ],
                     }
                 }
             }), encoding="utf-8")
-            self.assertEqual(engctl.verify_opencode_config(root, config), [])
+            findings = engctl.verify_opencode_config(root, config)
+            self.assertIn("agent bash permission is not bounded: reviewer", findings)
+            self.assertIn("agent nested-task permission is not denied: reviewer", findings)
+            self.assertIn("agent uses unsupported shell permission alias: reviewer", findings)
+            self.assertIn("agent uses unsupported subagent permission alias: reviewer", findings)
 
 
 if __name__ == "__main__":

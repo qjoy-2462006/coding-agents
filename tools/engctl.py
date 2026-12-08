@@ -255,10 +255,14 @@ def verify_opencode_config(root: Path, config_path: Path) -> list[str]:
         }
         if rules.get(("edit", "*")) != "deny":
             findings.append(f"agent edit permission is not denied: {name}")
-        if rules.get(("shell", "*")) not in {"ask", "deny"}:
-            findings.append(f"agent shell permission is not bounded: {name}")
-        if rules.get(("subagent", "*")) != "deny":
-            findings.append(f"agent nested-subagent permission is not denied: {name}")
+        if rules.get(("bash", "*")) not in {"ask", "deny"}:
+            findings.append(f"agent bash permission is not bounded: {name}")
+        if rules.get(("task", "*")) != "deny":
+            findings.append(f"agent nested-task permission is not denied: {name}")
+        if ("shell", "*") in rules:
+            findings.append(f"agent uses unsupported shell permission alias: {name}")
+        if ("subagent", "*") in rules:
+            findings.append(f"agent uses unsupported subagent permission alias: {name}")
     return findings
 
 
